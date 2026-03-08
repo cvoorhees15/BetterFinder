@@ -385,7 +385,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private FavoriteLocation[] GetDefaultFavorites()
     {
         var rootPath = Path.GetPathRoot(_fileSystemService.GetInitialDirectory()) ?? "/";
-        var hardDrivePath = ResolveDefaultHardDrivePath(rootPath);
+        var hardDrivePath = _fileSystemService.ResolveDefaultHardDrivePath(rootPath);
         var homePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         return
@@ -409,36 +409,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         favorite = match;
         return true;
-    }
-
-    private static string ResolveDefaultHardDrivePath(string fallback)
-    {
-        const string volumesPath = "/Volumes";
-        try
-        {
-            if (!Directory.Exists(volumesPath))
-            {
-                return fallback;
-            }
-
-            var volumes = Directory.EnumerateDirectories(volumesPath)
-                .Select(Path.GetFileName)
-                .Where(name => !string.IsNullOrWhiteSpace(name))
-                .OrderBy(name => name!.Contains("data", StringComparison.OrdinalIgnoreCase))
-                .ThenBy(name => name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            if (volumes.Count > 0)
-            {
-                return Path.Combine(volumesPath, volumes[0]!);
-            }
-        }
-        catch
-        {
-            // Fall through to fallback.
-        }
-
-        return fallback;
     }
 
     private static FavoriteLocation CreateFavorite(string name, string path, string glyph)

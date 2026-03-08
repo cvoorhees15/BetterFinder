@@ -6,4 +6,5 @@ public interface IFileSystemService
 {
     string GetInitialDirectory();
     IReadOnlyList<FileSystemEntry> GetEntries(string path);
+    string ResolveDefaultHardDrivePath(string fallback);
 }

@@ -66,4 +66,34 @@ public sealed class LocalFileSystemService : IFileSystemService
 
         return result;
     }
+
+    public string ResolveDefaultHardDrivePath(string fallback)
+    {
+        const string volumesPath = "/Volumes";
+        try
+        {
+            if (!Directory.Exists(volumesPath))
+            {
+                return fallback;
+            }
+
+            var volumes = Directory.EnumerateDirectories(volumesPath)
+                .Select(Path.GetFileName)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .OrderBy(name => name!.Contains("data", StringComparison.OrdinalIgnoreCase))
+                .ThenBy(name => name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (volumes.Count > 0)
+            {
+                return Path.Combine(volumesPath, volumes[0]!);
+            }
+        }
+        catch
+        {
+            // Fall through to fallback.
+        }
+
+        return fallback;
+    }
 }
