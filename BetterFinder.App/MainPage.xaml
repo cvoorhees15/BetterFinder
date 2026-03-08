@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:BetterFinder.App.Models"
+             xmlns:viewModels="clr-namespace:BetterFinder.App.ViewModels"
+             x:Class="BetterFinder.App.MainPage"
+             x:DataType="viewModels:MainViewModel"
+             Title="BetterFinder">
+
+    <Grid RowDefinitions="Auto,Auto,*" ColumnDefinitions="*" Padding="16" RowSpacing="12">
+        <Label Text="BetterFinder"
+               FontSize="24"
+               TextColor="{StaticResource Primary}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Entry Grid.Column="0"
+                   Text="{Binding CurrentPath, Mode=TwoWay}"
+                   Placeholder="Enter a path..."
+                   ReturnType="Go" />
+            <Button Grid.Column="1" Text="Go" Command="{Binding NavigateCommand}" />
+            <Button Grid.Column="2" Text="Up" Command="{Binding NavigateUpCommand}" />
+        </Grid>
+
+        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="8">
+            <Label Text="{Binding StatusText}"
+                   FontSize="12"
+                   TextColor="#475569" />
+
+            <CollectionView Grid.Row="1"
+                            ItemsSource="{Binding Entries}"
+                            SelectionMode="Single"
+                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:FileSystemEntry">
+                        <Grid Padding="8" ColumnDefinitions="Auto,*,Auto">
+                            <Label Text="{Binding Glyph}" FontSize="18" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="2" Text="{Binding Details}" FontSize="12" TextColor="#64748B" VerticalTextAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+    </Grid>
+</ContentPage>
