@@ -367,6 +367,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _favoritesStore.SaveFavorites(Favorites);
     }
 
+    public void ReorderFavorite(FavoriteLocation source, FavoriteLocation target)
+    {
+        var sourceIndex = Favorites.IndexOf(source);
+        var targetIndex = Favorites.IndexOf(target);
+
+        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex)
+        {
+            return;
+        }
+
+        Favorites.Move(sourceIndex, targetIndex);
+        PersistFavorites();
+        StatusText = $"Reordered favorites ({Favorites.Count}).";
+    }
+
     private FavoriteLocation[] GetDefaultFavorites()
     {
         var rootPath = Path.GetPathRoot(_fileSystemService.GetInitialDirectory()) ?? "/";

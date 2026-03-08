@@ -19,14 +19,39 @@
                 <Label Text="Favorites" FontSize="14" TextColor="#475569" />
                 <CollectionView Grid.Row="1"
                                 ItemsSource="{Binding Favorites}"
-                                SelectionMode="Single"
-                                SelectedItem="{Binding SelectedFavorite, Mode=TwoWay}">
+                                SelectionMode="None">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="models:FavoriteLocation">
-                            <Grid Padding="6" ColumnDefinitions="Auto,*">
-                                <Label Text="{Binding Glyph}" VerticalTextAlignment="Center" />
-                                <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
-                            </Grid>
+                            <Border Padding="6"
+                                    StrokeThickness="0"
+                                    Stroke="Transparent"
+                                    BackgroundColor="Transparent"
+                                    StrokeShape="RoundRectangle 8">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsHovered}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#FFA9AFB5" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsPressed}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsDropTarget}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnFavoriteTapped" />
+                                        <PointerGestureRecognizer PointerEntered="OnFavoritePointerEntered"
+                                                                  PointerExited="OnFavoritePointerExited" />
+                                        <DragGestureRecognizer DragStarting="OnFavoriteDragStarting" />
+                                        <DropGestureRecognizer DragOver="OnFavoriteDragOver"
+                                                               DragLeave="OnFavoriteDragLeave"
+                                                               Drop="OnFavoriteDrop" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Text="{Binding Glyph}" VerticalTextAlignment="Center" />
+                                    <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                                </Grid>
+                            </Border>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
