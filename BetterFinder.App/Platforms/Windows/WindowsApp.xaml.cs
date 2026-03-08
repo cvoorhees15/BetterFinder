@@ -1,8 +1,8 @@
 namespace BetterFinder.App.WinUI;
 
-public partial class App : MauiWinUIApplication
+public partial class WindowsApp : MauiWinUIApplication
 {
-    public App()
+    public WindowsApp()
     {
         InitializeComponent();
     }

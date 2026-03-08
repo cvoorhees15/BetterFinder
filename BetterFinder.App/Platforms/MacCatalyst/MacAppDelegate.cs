@@ -2,8 +2,8 @@ using Foundation;
 
 namespace BetterFinder.App;
 
-[Register("AppDelegate")]
-public class AppDelegate : MauiUIApplicationDelegate
+[Register("MacAppDelegate")]
+public class MacAppDelegate : MauiUIApplicationDelegate
 {
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 }
