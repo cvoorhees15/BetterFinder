@@ -4,29 +4,71 @@
              xmlns:models="clr-namespace:BetterFinder.App.Models"
              xmlns:viewModels="clr-namespace:BetterFinder.App.ViewModels"
              x:Class="BetterFinder.App.MainPage"
+             x:Name="RootPage"
              x:DataType="viewModels:MainViewModel"
              Title="BetterFinder">
 
-    <Grid RowDefinitions="Auto,Auto,*" ColumnDefinitions="*" Padding="16" RowSpacing="12">
-        <Label Text="BetterFinder"
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="220,*" Padding="16" ColumnSpacing="12" RowSpacing="12">
+        <Label Text="Better Finder"
+               Grid.ColumnSpan="2"
                FontSize="24"
                TextColor="{StaticResource Primary}" />
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <Entry Grid.Column="0"
-                   Text="{Binding CurrentPath, Mode=TwoWay}"
-                   Placeholder="Enter a path..."
-                   ReturnType="Go" />
-            <Button Grid.Column="1" Text="Go" Command="{Binding NavigateCommand}" />
-            <Button Grid.Column="2" Text="Up" Command="{Binding NavigateUpCommand}" />
-        </Grid>
+        <Border Grid.Row="1" Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10">
+            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                <Label Text="Favorites" FontSize="14" TextColor="#475569" />
+                <CollectionView Grid.Row="1"
+                                ItemsSource="{Binding Favorites}"
+                                SelectionMode="Single"
+                                SelectedItem="{Binding SelectedFavorite, Mode=TwoWay}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:FavoriteLocation">
+                            <Grid Padding="6" ColumnDefinitions="Auto,*">
+                                <Label Text="{Binding Glyph}" VerticalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Grid>
+        </Border>
 
-        <Grid Grid.Row="2" RowDefinitions="Auto,*" RowSpacing="8">
-            <Label Text="{Binding StatusText}"
+        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0" Text="←" WidthRequest="40" Command="{Binding NavigateBackCommand}" IsEnabled="{Binding CanNavigateBack}" />
+                <Button Grid.Column="1" Text="→" WidthRequest="40" Command="{Binding NavigateForwardCommand}" IsEnabled="{Binding CanNavigateForward}" />
+                <Button Grid.Column="2" Text="↑" WidthRequest="40" Command="{Binding NavigateUpCommand}" IsEnabled="{Binding CanNavigateUp}" />
+                <Entry Grid.Column="3"
+                       Text="{Binding CurrentPath, Mode=TwoWay}"
+                       Placeholder="Enter a path..."
+                       ReturnType="Go" />
+                <Button Grid.Column="4" Text="Go" Command="{Binding NavigateCommand}" />
+                <Button Grid.Column="5" Text="Add Favorite" Command="{Binding AddFavoriteCommand}" />
+                <Button Grid.Column="6" Text="Remove Favorite" Command="{Binding RemoveFavoriteCommand}" />
+            </Grid>
+
+            <CollectionView Grid.Row="1"
+                            HeightRequest="27"
+                            VerticalOptions="Start"
+                            ItemsSource="{Binding Breadcrumbs}"
+                            ItemsLayout="HorizontalList"
+                            SelectionMode="Single"
+                            SelectedItem="{Binding SelectedBreadcrumb, Mode=TwoWay}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:BreadcrumbSegment">
+                        <Border Padding="10,4" Margin="0,0,4,0" Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 6">
+                            <Label Text="{Binding Name}" FontSize="12" />
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Label Grid.Row="2"
+                   Text="{Binding StatusText}"
                    FontSize="12"
                    TextColor="#475569" />
 
-            <CollectionView Grid.Row="1"
+            <CollectionView Grid.Row="3"
                             ItemsSource="{Binding Entries}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">

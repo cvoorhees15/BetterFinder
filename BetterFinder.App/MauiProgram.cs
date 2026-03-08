@@ -11,6 +11,7 @@ public static class MauiProgram
             .UseMauiApp<App>();
 
         builder.Services.AddSingleton<Services.IFileSystemService, Services.LocalFileSystemService>();
+        builder.Services.AddSingleton<Services.IFavoritesStore, Services.JsonFavoritesStore>();
         builder.Services.AddSingleton<ViewModels.MainViewModel>();
         builder.Services.AddSingleton<MainPage>();
 
