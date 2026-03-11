@@ -11,6 +11,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IFileSystemService _fileSystemService;
     private readonly IFavoritesStore _favoritesStore;
+    private readonly ISearchService _searchService;
+    private readonly ISearchQueryStore _searchQueryStore;
     private readonly List<string> _history = [];
     private string _currentPath;
     private string _statusText = string.Empty;
@@ -18,11 +20,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private FavoriteLocation? _selectedFavorite;
     private BreadcrumbSegment? _selectedBreadcrumb;
     private int _historyIndex = -1;
+    private string _searchQuery = string.Empty;
+    private bool _isSearchActive;
+    private bool _isFileNameSearch = true;
+    private CancellationTokenSource? _searchCts;
 
-    public MainViewModel(IFileSystemService fileSystemService, IFavoritesStore favoritesStore)
+    public MainViewModel(
+        IFileSystemService fileSystemService,
+        IFavoritesStore favoritesStore,
+        ISearchService searchService,
+        ISearchQueryStore searchQueryStore)
     {
         _fileSystemService = fileSystemService;
         _favoritesStore = favoritesStore;
+        _searchService = searchService;
+        _searchQueryStore = searchQueryStore;
         _currentPath = string.Empty;
 
         NavigateCommand = new Command(NavigateToCurrentPath);
@@ -34,11 +46,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
         OpenSelectedCommand = new Command<FileSystemEntry>(OpenEntry);
         OpenFavoriteCommand = new Command<FavoriteLocation>(OpenFavorite);
         NavigateToBreadcrumbCommand = new Command<BreadcrumbSegment>(NavigateToBreadcrumb);
+        SaveSearchCommand = new Command(SaveCurrentSearch);
+        RemoveSavedSearchCommand = new Command<SavedSearch>(RemoveSavedSearch);
+        RunSavedSearchCommand = new Command<SavedSearch>(RunSavedSearch);
+        ClearSearchCommand = new Command(ClearSearch);
 
         Entries = new ObservableCollection<FileSystemEntry>();
         Favorites = new ObservableCollection<FavoriteLocation>();
         Breadcrumbs = new ObservableCollection<BreadcrumbSegment>();
+        SearchResults = new ObservableCollection<SearchResult>();
+        SavedSearches = new ObservableCollection<SavedSearch>();
+
         LoadFavorites();
+        LoadSavedSearches();
 
         try
         {
@@ -56,6 +76,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ObservableCollection<FileSystemEntry> Entries { get; }
     public ObservableCollection<FavoriteLocation> Favorites { get; }
     public ObservableCollection<BreadcrumbSegment> Breadcrumbs { get; }
+    public ObservableCollection<SearchResult> SearchResults { get; }
+    public ObservableCollection<SavedSearch> SavedSearches { get; }
 
     public ICommand NavigateCommand { get; }
     public ICommand NavigateUpCommand { get; }
@@ -66,6 +88,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public ICommand OpenSelectedCommand { get; }
     public ICommand OpenFavoriteCommand { get; }
     public ICommand NavigateToBreadcrumbCommand { get; }
+    public ICommand SaveSearchCommand { get; }
+    public ICommand RemoveSavedSearchCommand { get; }
+    public ICommand RunSavedSearchCommand { get; }
+    public ICommand ClearSearchCommand { get; }
 
     public string CurrentPath
     {
@@ -77,6 +103,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         get => _statusText;
         private set => SetProperty(ref _statusText, value);
+    }
+
+    public string SearchQuery
+    {
+        get => _searchQuery;
+        set
+        {
+            if (SetProperty(ref _searchQuery, value))
+            {
+                OnSearchQueryChanged();
+            }
+        }
+    }
+
+    public bool IsSearchActive
+    {
+        get => _isSearchActive;
+        private set => SetProperty(ref _isSearchActive, value);
+    }
+
+    public bool IsFileNameSearch
+    {
+        get => _isFileNameSearch;
+        set
+        {
+            if (SetProperty(ref _isFileNameSearch, value) && IsSearchActive)
+            {
+                OnSearchQueryChanged();
+            }
+        }
     }
 
     public bool CanNavigateBack => _historyIndex > 0;
@@ -434,6 +490,138 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var root = Path.GetPathRoot(path);
         return string.IsNullOrWhiteSpace(root) ? path : root;
     }
+
+    // ── Search ──────────────────────────────────────────────────────────────
+
+    private void OnSearchQueryChanged()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+
+        if (string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            IsSearchActive = false;
+            SearchResults.Clear();
+            StatusText = $"{Entries.Count} item(s) in {CurrentPath}";
+            return;
+        }
+
+        IsSearchActive = true;
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+        _ = RunSearchAsync(cts.Token);
+    }
+
+    private async Task RunSearchAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(300, ct);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                SearchResults.Clear();
+                StatusText = "Searching\u2026";
+            });
+
+            var mode = IsFileNameSearch ? SearchMode.FileName : SearchMode.FileContent;
+            await foreach (var result in _searchService.SearchAsync(CurrentPath, SearchQuery, mode, ct))
+            {
+                var captured = result;
+                MainThread.BeginInvokeOnMainThread(() => SearchResults.Add(captured));
+            }
+
+            if (!ct.IsCancellationRequested)
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                    StatusText = $"{SearchResults.Count} result(s) for \u201c{SearchQuery}\u201d");
+            }
+        }
+        catch (OperationCanceledException) { /* expected on new keystrokes */ }
+    }
+
+    private void SaveCurrentSearch()
+    {
+        if (string.IsNullOrWhiteSpace(SearchQuery))
+        {
+            return;
+        }
+
+        var mode = IsFileNameSearch ? SearchMode.FileName : SearchMode.FileContent;
+        var name = SearchQuery.Length > 30 ? SearchQuery[..30] + "\u2026" : SearchQuery;
+
+        var saved = new SavedSearch
+        {
+            Name = name,
+            Query = SearchQuery,
+            Mode = mode
+        };
+
+        SavedSearches.Add(saved);
+        _searchQueryStore.SaveSearches(SavedSearches);
+        StatusText = $"Saved search: \u201c{name}\u201d";
+    }
+
+    private void RemoveSavedSearch(SavedSearch? search)
+    {
+        if (search is null)
+        {
+            return;
+        }
+
+        SavedSearches.Remove(search);
+        _searchQueryStore.SaveSearches(SavedSearches);
+    }
+
+    private void RunSavedSearch(SavedSearch? search)
+    {
+        if (search is null)
+        {
+            return;
+        }
+
+        _isFileNameSearch = search.Mode == SearchMode.FileName;
+        OnPropertyChanged(nameof(IsFileNameSearch));
+        SearchQuery = search.Query;
+    }
+
+    private void ClearSearch()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = null;
+
+        _searchQuery = string.Empty;
+        OnPropertyChanged(nameof(SearchQuery));
+
+        IsSearchActive = false;
+        SearchResults.Clear();
+        StatusText = $"{Entries.Count} item(s) in {CurrentPath}";
+    }
+
+    private void LoadSavedSearches()
+    {
+        foreach (var search in _searchQueryStore.LoadSearches())
+        {
+            SavedSearches.Add(search);
+        }
+    }
+
+    public void ReorderSavedSearch(SavedSearch source, SavedSearch target)
+    {
+        var sourceIndex = SavedSearches.IndexOf(source);
+        var targetIndex = SavedSearches.IndexOf(target);
+
+        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex)
+        {
+            return;
+        }
+
+        SavedSearches.Move(sourceIndex, targetIndex);
+        _searchQueryStore.SaveSearches(SavedSearches);
+    }
+
+    // ── Infrastructure ───────────────────────────────────────────────────────
 
     private bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
     {

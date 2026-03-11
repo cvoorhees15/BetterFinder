@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:BetterFinder.App"
              xmlns:models="clr-namespace:BetterFinder.App.Models"
              xmlns:viewModels="clr-namespace:BetterFinder.App.ViewModels"
              x:Class="BetterFinder.App.MainPage"
@@ -8,14 +9,19 @@
              x:DataType="viewModels:MainViewModel"
              Title="BetterFinder">
 
+    <ContentPage.Resources>
+        <local:BoolNegationConverter x:Key="InvertBool" />
+    </ContentPage.Resources>
+
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="220,*" Padding="16" ColumnSpacing="12" RowSpacing="12">
         <Label Text="Better Finder"
                Grid.ColumnSpan="2"
                FontSize="24"
                TextColor="{StaticResource Primary}" />
 
+        <!-- Sidebar -->
         <Border Grid.Row="1" Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10">
-            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+            <Grid RowDefinitions="Auto,*,Auto,Auto,*" RowSpacing="8">
                 <Label Text="Favorites" FontSize="14" TextColor="#475569" />
                 <CollectionView Grid.Row="1"
                                 ItemsSource="{Binding Favorites}"
@@ -55,10 +61,57 @@
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+
+                <!-- Divider -->
+                <BoxView Grid.Row="2" HeightRequest="1" BackgroundColor="#CBD5E1" />
+
+                <Label Grid.Row="3" Text="Saved Searches" FontSize="14" TextColor="#475569" />
+
+                <CollectionView Grid.Row="4"
+                                ItemsSource="{Binding SavedSearches}"
+                                SelectionMode="None">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:SavedSearch">
+                            <Border Padding="6"
+                                    StrokeThickness="0"
+                                    Stroke="Transparent"
+                                    BackgroundColor="Transparent"
+                                    StrokeShape="RoundRectangle 8">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsHovered}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#FFA9AFB5" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsPressed}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding IsDropTarget}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnSavedSearchTapped" />
+                                        <PointerGestureRecognizer PointerEntered="OnSavedSearchPointerEntered"
+                                                                  PointerExited="OnSavedSearchPointerExited" />
+                                        <DragGestureRecognizer DragStarting="OnSavedSearchDragStarting" />
+                                        <DropGestureRecognizer DragOver="OnSavedSearchDragOver"
+                                                               DragLeave="OnSavedSearchDragLeave"
+                                                               Drop="OnSavedSearchDrop" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Text="🔍" VerticalTextAlignment="Center" />
+                                    <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+        <!-- Main content -->
+        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="8">
+
+            <!-- Navigation toolbar -->
             <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
                 <Button Grid.Column="0" Text="←" WidthRequest="40" Command="{Binding NavigateBackCommand}" IsEnabled="{Binding CanNavigateBack}" />
                 <Button Grid.Column="1" Text="→" WidthRequest="40" Command="{Binding NavigateForwardCommand}" IsEnabled="{Binding CanNavigateForward}" />
@@ -72,7 +125,41 @@
                 <Button Grid.Column="6" Text="Remove Favorite" Command="{Binding RemoveFavoriteCommand}" />
             </Grid>
 
-            <CollectionView Grid.Row="1"
+            <!-- Search toolbar -->
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Text="{Binding SearchQuery, Mode=TwoWay}"
+                       Placeholder="Search…" />
+                <Button Grid.Column="1" Text="Name" Clicked="OnFileNameModeClicked">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="False">
+                            <Setter Property="BackgroundColor" Value="#E2E8F0" />
+                            <Setter Property="TextColor" Value="#475569" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Grid.Column="2" Text="Content" Clicked="OnFileContentModeClicked">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="False">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                            <Setter Property="TextColor" Value="White" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="True">
+                            <Setter Property="BackgroundColor" Value="#E2E8F0" />
+                            <Setter Property="TextColor" Value="#475569" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+                <Button Grid.Column="3" Text="Save" Command="{Binding SaveSearchCommand}" />
+                <Button Grid.Column="4" Text="✕" Command="{Binding ClearSearchCommand}" />
+            </Grid>
+
+            <!-- Breadcrumbs -->
+            <CollectionView Grid.Row="2"
                             HeightRequest="27"
                             VerticalOptions="Start"
                             ItemsSource="{Binding Breadcrumbs}"
@@ -88,15 +175,18 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <Label Grid.Row="2"
+            <!-- Status bar -->
+            <Label Grid.Row="3"
                    Text="{Binding StatusText}"
                    FontSize="12"
                    TextColor="#475569" />
 
-            <CollectionView Grid.Row="3"
+            <!-- Directory view (hidden when search is active) -->
+            <CollectionView Grid.Row="4"
                             ItemsSource="{Binding Entries}"
                             SelectionMode="Single"
-                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                            IsVisible="{Binding IsSearchActive, Converter={StaticResource InvertBool}}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:FileSystemEntry">
                         <Grid Padding="8" ColumnDefinitions="Auto,*,Auto">
@@ -107,6 +197,33 @@
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
+
+            <!-- Search results view (visible when search is active) -->
+            <CollectionView Grid.Row="4"
+                            ItemsSource="{Binding SearchResults}"
+                            SelectionMode="None"
+                            IsVisible="{Binding IsSearchActive}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:SearchResult">
+                        <Grid Padding="8" ColumnDefinitions="Auto,*">
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnSearchResultTapped" />
+                            </Grid.GestureRecognizers>
+                            <Label Text="{Binding Glyph}" FontSize="18" VerticalTextAlignment="Center" />
+                            <VerticalStackLayout Grid.Column="1" Margin="8,0,0,0" Spacing="2">
+                                <Label Text="{Binding Name}" VerticalTextAlignment="Center" />
+                                <Label Text="{Binding FullPath}" FontSize="11" TextColor="#64748B" />
+                                <Label Text="{Binding MatchContext}"
+                                       FontSize="11"
+                                       TextColor="#475569"
+                                       FontAttributes="Italic"
+                                       IsVisible="{Binding HasMatchContext}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
         </Grid>
     </Grid>
 </ContentPage>
