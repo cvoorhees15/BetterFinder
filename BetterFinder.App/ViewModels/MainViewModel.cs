@@ -446,9 +446,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         return
         [
-            CreateFavorite("Home", homePath, "🏠"),
-            CreateFavorite("Root", rootPath, "🌳"),
-            CreateFavorite("Hard Drive", hardDrivePath, "💽")
+            CreateFavorite("Home", homePath, "home"),
+            CreateFavorite("Root", rootPath, "tree"),
+            CreateFavorite("Hard Drive", hardDrivePath, "hard-drive")
         ];
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
+using MauiIcons.FontAwesome.Solid;
 
 namespace BetterFinder.App.Models;
 
@@ -15,6 +16,9 @@ public sealed class FavoriteLocation : INotifyPropertyChanged
     public required string Name { get; init; }
     public required string FullPath { get; init; }
     public required string Glyph { get; init; }
+
+    [JsonIgnore]
+    public FontAwesomeSolidIcons Icon => AppIconMapper.GetFavoriteIcon(Glyph);
 
     [JsonIgnore]
     public bool IsDropTarget

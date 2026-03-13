@@ -1,3 +1,5 @@
+using MauiIcons.Core;
+
 namespace BetterFinder.App;
 
 public partial class MainPage : ContentPage
@@ -10,6 +12,7 @@ public partial class MainPage : ContentPage
         try
         {
             InitializeComponent();
+            _ = new MauiIcon();
             BindingContext = viewModel;
         }
         catch (Exception ex)
@@ -181,7 +184,7 @@ public partial class MainPage : ContentPage
         {
             Name = Path.GetFileName(navigateTo.TrimEnd(Path.DirectorySeparatorChar)),
             FullPath = navigateTo,
-            Glyph = "📁"
+            Glyph = "folder"
         });
     }
 

@@ -4,13 +4,86 @@
              x:Class="BetterFinder.App.App">
     <Application.Resources>
         <ResourceDictionary>
-            <Color x:Key="Primary">#1D4ED8</Color>
-            <Color x:Key="Surface">#F8FAFC</Color>
-            <Color x:Key="Line">#CBD5E1</Color>
 
+            <!-- ── Palette ───────────────────────────────────────────────── -->
+            <Color x:Key="AppBg">#0D1117</Color>
+            <Color x:Key="SidebarBg">#161B22</Color>
+
+            <Color x:Key="Surface">#21262D</Color>
+            <Color x:Key="SurfaceHover">#1C2535</Color>
+            <Color x:Key="SurfaceActive">#1F3A5F</Color>
+            <Color x:Key="SurfaceBorder">#30363D</Color>
+
+            <Color x:Key="TextPrimary">#E6EDF3</Color>
+            <Color x:Key="TextSecondary">#8B949E</Color>
+            <Color x:Key="TextMuted">#3D4451</Color>
+
+            <Color x:Key="Primary">#388BFD</Color>
+            <Color x:Key="Secondary">#8B949E</Color>
+            <Color x:Key="Line">#30363D</Color>
+            <x:Double x:Key="AppIconSize">13</x:Double>
+            <x:Double x:Key="ToolbarIconSize">11</x:Double>
+
+            <!-- ── Implicit page background ──────────────────────────────── -->
             <Style TargetType="ContentPage">
-                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+                <Setter Property="BackgroundColor" Value="{StaticResource AppBg}" />
             </Style>
+
+            <!-- ── Implicit label colour ─────────────────────────────────── -->
+            <Style TargetType="Label">
+                <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            </Style>
+
+            <!-- ── Named button styles ───────────────────────────────────── -->
+
+            <!-- Small square icon button (nav arrows, etc.) -->
+            <Style x:Key="IconButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+                <Setter Property="BorderColor" Value="{StaticResource SurfaceBorder}" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="FontSize" Value="{StaticResource ToolbarIconSize}" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="WidthRequest" Value="34" />
+                <Setter Property="HeightRequest" Value="34" />
+            </Style>
+
+            <!-- Filled surface button (Save, etc.) -->
+            <Style x:Key="SurfaceButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{StaticResource Surface}" />
+                <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+                <Setter Property="BorderColor" Value="{StaticResource SurfaceBorder}" />
+                <Setter Property="BorderWidth" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="HeightRequest" Value="34" />
+            </Style>
+
+            <!-- Blue accent button (Go, primary actions) -->
+            <Style x:Key="AccentButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                <Setter Property="TextColor" Value="White" />
+                <Setter Property="BorderWidth" Value="0" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Padding" Value="14,0" />
+                <Setter Property="HeightRequest" Value="34" />
+            </Style>
+
+            <!-- Ghost button (✕ clear, dismiss) -->
+            <Style x:Key="GhostButton" TargetType="Button">
+                <Setter Property="BackgroundColor" Value="Transparent" />
+                <Setter Property="TextColor" Value="{StaticResource TextMuted}" />
+                <Setter Property="BorderWidth" Value="0" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="FontSize" Value="{StaticResource ToolbarIconSize}" />
+                <Setter Property="Padding" Value="6,0" />
+                <Setter Property="WidthRequest" Value="34" />
+                <Setter Property="HeightRequest" Value="34" />
+            </Style>
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>

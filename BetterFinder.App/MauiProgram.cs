@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using MauiIcons.Core;
+using MauiIcons.FontAwesome.Solid;
 
 namespace BetterFinder.App;
 
@@ -8,7 +10,9 @@ public static class MauiProgram
     {
         var builder = MauiApp.CreateBuilder();
         builder
-            .UseMauiApp<App>();
+            .UseMauiApp<App>()
+            .UseFontAwesomeSolidMauiIcons()
+            .UseMauiIconsCore(options => options.SetDefaultFontOverride(true));
 
         builder.Services.AddSingleton<Services.IFileSystemService, Services.LocalFileSystemService>();
         builder.Services.AddSingleton<Services.IFavoritesStore, Services.JsonFavoritesStore>();

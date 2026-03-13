@@ -1,3 +1,5 @@
+using MauiIcons.FontAwesome.Solid;
+
 namespace BetterFinder.App.Models;
 
 public sealed class SearchResult
@@ -12,7 +14,7 @@ public sealed class SearchResult
 
     public bool HasMatchContext => !string.IsNullOrEmpty(MatchContext);
 
-    public string Glyph => IsDirectory ? "📁" : "📄";
+    public FontAwesomeSolidIcons Icon => FileIconMapper.GetIcon(Name, IsDirectory);
 
     public string Details
     {

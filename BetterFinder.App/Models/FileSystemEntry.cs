@@ -1,3 +1,5 @@
+using MauiIcons.FontAwesome.Solid;
+
 namespace BetterFinder.App.Models;
 
 public sealed class FileSystemEntry
@@ -8,7 +10,7 @@ public sealed class FileSystemEntry
     public DateTime LastModifiedUtc { get; init; }
     public long? SizeBytes { get; init; }
 
-    public string Glyph => IsDirectory ? "📁" : "📄";
+    public FontAwesomeSolidIcons Icon => FileIconMapper.GetIcon(Name, IsDirectory);
 
     public string Details
     {

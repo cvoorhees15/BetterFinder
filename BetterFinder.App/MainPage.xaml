@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:local="clr-namespace:BetterFinder.App"
+             xmlns:mi="http://www.aathifmahir.com/dotnet/2022/maui/icons"
              xmlns:models="clr-namespace:BetterFinder.App.Models"
              xmlns:viewModels="clr-namespace:BetterFinder.App.ViewModels"
              x:Class="BetterFinder.App.MainPage"
@@ -10,52 +11,104 @@
              Title="BetterFinder">
 
     <ContentPage.Resources>
-        <local:BoolNegationConverter x:Key="InvertBool" />
+        <local:BoolNegationConverter x:Key="InvertBool"/>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*" ColumnDefinitions="220,*" Padding="16" ColumnSpacing="12" RowSpacing="12">
-        <Label Text="Better Finder"
-               Grid.ColumnSpan="2"
-               FontSize="24"
-               TextColor="{StaticResource Primary}" />
+    <!-- Root: sidebar | main, no padding so sidebar is flush to edge -->
+    <Grid ColumnDefinitions="240,*"
+          RowSpacing="0"
+          ColumnSpacing="0">
 
-        <!-- Sidebar -->
-        <Border Grid.Row="1" Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 10" Padding="10">
-            <Grid RowDefinitions="Auto,*,Auto,Auto,*" RowSpacing="8">
-                <Label Text="Favorites" FontSize="14" TextColor="#475569" />
-                <CollectionView Grid.Row="1"
+        <!-- ══ Sidebar ════════════════════════════════════════════════════ -->
+        <Border BackgroundColor="{StaticResource SidebarBg}"
+                StrokeThickness="0"
+                Padding="0">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,*"
+                  RowSpacing="0">
+
+                <!-- App logo + name -->
+                <HorizontalStackLayout Margin="14,16,14,14"
+                                       Spacing="9"
+                                       VerticalOptions="Center">
+                    <Border BackgroundColor="{StaticResource Primary}"
+                            StrokeShape="RoundRectangle 7"
+                            StrokeThickness="0"
+                            WidthRequest="28"
+                            HeightRequest="28">
+                        <Label Text="BF"
+                               FontSize="10"
+                               FontAttributes="Bold"
+                               TextColor="White"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center"/>
+                    </Border>
+                    <Label Text="BetterFinder"
+                           FontSize="14"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource TextPrimary}"
+                           VerticalTextAlignment="Center"/>
+                </HorizontalStackLayout>
+
+                <!-- FAVORITES -->
+                <Label Grid.Row="1"
+                       Text="FAVORITES"
+                       FontSize="10"
+                       TextColor="{StaticResource TextMuted}"
+                       CharacterSpacing="1.2"
+                       Margin="16,0,16,5"/>
+
+                <CollectionView Grid.Row="2"
                                 ItemsSource="{Binding Favorites}"
-                                SelectionMode="None">
+                                SelectionMode="None"
+                                Margin="6,0">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="models:FavoriteLocation">
-                            <Border Padding="6"
+                            <Border Padding="8,7"
                                     StrokeThickness="0"
-                                    Stroke="Transparent"
                                     BackgroundColor="Transparent"
-                                    StrokeShape="RoundRectangle 8">
+                                    StrokeShape="RoundRectangle 6"
+                                    Margin="0,1">
                                 <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsHovered}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#FFA9AFB5" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsHovered}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceHover}"/>
                                     </DataTrigger>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsPressed}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsPressed}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceActive}"/>
                                     </DataTrigger>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsDropTarget}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsDropTarget}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceActive}"/>
                                     </DataTrigger>
                                 </Border.Triggers>
-                                <Grid ColumnDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="22,*">
                                     <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnFavoriteTapped" />
+                                        <TapGestureRecognizer Tapped="OnFavoriteTapped"/>
                                         <PointerGestureRecognizer PointerEntered="OnFavoritePointerEntered"
-                                                                  PointerExited="OnFavoritePointerExited" />
-                                        <DragGestureRecognizer DragStarting="OnFavoriteDragStarting" />
+                                                                  PointerExited="OnFavoritePointerExited"/>
+                                        <DragGestureRecognizer DragStarting="OnFavoriteDragStarting"/>
                                         <DropGestureRecognizer DragOver="OnFavoriteDragOver"
                                                                DragLeave="OnFavoriteDragLeave"
-                                                               Drop="OnFavoriteDrop" />
+                                                               Drop="OnFavoriteDrop"/>
                                     </Grid.GestureRecognizers>
-                                    <Label Text="{Binding Glyph}" VerticalTextAlignment="Center" />
-                                    <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                                    <mi:MauiIcon Icon="{Binding Icon}"
+                                                 IconColor="{StaticResource TextMuted}"
+                                                 IconSize="{StaticResource AppIconSize}"
+                                                 HorizontalOptions="Center"
+                                                 VerticalOptions="Center"/>
+                                    <Label Grid.Column="1"
+                                           Text="{Binding Name}"
+                                           Margin="6,0,0,0"
+                                           FontSize="13"
+                                           TextColor="{StaticResource TextSecondary}"
+                                           VerticalTextAlignment="Center"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -63,104 +116,230 @@
                 </CollectionView>
 
                 <!-- Divider -->
-                <BoxView Grid.Row="2" HeightRequest="1" BackgroundColor="#CBD5E1" />
+                <BoxView Grid.Row="3"
+                         HeightRequest="1"
+                         BackgroundColor="{StaticResource SurfaceBorder}"
+                         Margin="12,8"/>
 
-                <Label Grid.Row="3" Text="Saved Searches" FontSize="14" TextColor="#475569" />
+                <!-- SAVED SEARCHES -->
+                <Label Grid.Row="4"
+                       Text="SAVED SEARCHES"
+                       FontSize="10"
+                       TextColor="{StaticResource TextMuted}"
+                       CharacterSpacing="1.2"
+                       Margin="16,0,16,5"/>
 
-                <CollectionView Grid.Row="4"
+                <CollectionView Grid.Row="5"
                                 ItemsSource="{Binding SavedSearches}"
-                                SelectionMode="None">
+                                SelectionMode="None"
+                                Margin="6,0">
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="models:SavedSearch">
-                            <Border Padding="6"
+                            <Border Padding="8,7"
                                     StrokeThickness="0"
-                                    Stroke="Transparent"
                                     BackgroundColor="Transparent"
-                                    StrokeShape="RoundRectangle 8">
+                                    StrokeShape="RoundRectangle 6"
+                                    Margin="0,1">
                                 <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsHovered}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#FFA9AFB5" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsHovered}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceHover}"/>
                                     </DataTrigger>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsPressed}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsPressed}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceActive}"/>
                                     </DataTrigger>
-                                    <DataTrigger TargetType="Border" Binding="{Binding IsDropTarget}" Value="True">
-                                        <Setter Property="BackgroundColor" Value="#DBEAFE" />
+                                    <DataTrigger TargetType="Border"
+                                                 Binding="{Binding IsDropTarget}"
+                                                 Value="True">
+                                        <Setter Property="BackgroundColor"
+                                                Value="{StaticResource SurfaceActive}"/>
                                     </DataTrigger>
                                 </Border.Triggers>
-                                <Grid ColumnDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="22,*">
                                     <Grid.GestureRecognizers>
-                                        <TapGestureRecognizer Tapped="OnSavedSearchTapped" />
+                                        <TapGestureRecognizer Tapped="OnSavedSearchTapped"/>
                                         <PointerGestureRecognizer PointerEntered="OnSavedSearchPointerEntered"
-                                                                  PointerExited="OnSavedSearchPointerExited" />
-                                        <DragGestureRecognizer DragStarting="OnSavedSearchDragStarting" />
+                                                                  PointerExited="OnSavedSearchPointerExited"/>
+                                        <DragGestureRecognizer DragStarting="OnSavedSearchDragStarting"/>
                                         <DropGestureRecognizer DragOver="OnSavedSearchDragOver"
                                                                DragLeave="OnSavedSearchDragLeave"
-                                                               Drop="OnSavedSearchDrop" />
+                                                               Drop="OnSavedSearchDrop"/>
                                     </Grid.GestureRecognizers>
-                                    <Label Text="🔍" VerticalTextAlignment="Center" />
-                                    <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
+                                    <mi:MauiIcon Icon="{mi:FontAwesomeSolid MagnifyingGlass}"
+                                                 IconColor="{StaticResource TextMuted}"
+                                                 IconSize="{StaticResource AppIconSize}"
+                                                 HorizontalOptions="Center"
+                                                 VerticalOptions="Center"/>
+                                    <Label Grid.Column="1"
+                                           Text="{Binding Name}"
+                                           Margin="6,0,0,0"
+                                           FontSize="13"
+                                           TextColor="{StaticResource TextSecondary}"
+                                           VerticalTextAlignment="Center"/>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+
             </Grid>
         </Border>
 
-        <!-- Main content -->
-        <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="8">
+        <!-- ══ Main area ══════════════════════════════════════════════════ -->
+        <Grid Grid.Column="1"
+              RowDefinitions="Auto,Auto,Auto,Auto,*"
+              RowSpacing="8"
+              Padding="16,14">
 
-            <!-- Navigation toolbar -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-                <Button Grid.Column="0" Text="←" WidthRequest="40" Command="{Binding NavigateBackCommand}" IsEnabled="{Binding CanNavigateBack}" />
-                <Button Grid.Column="1" Text="→" WidthRequest="40" Command="{Binding NavigateForwardCommand}" IsEnabled="{Binding CanNavigateForward}" />
-                <Button Grid.Column="2" Text="↑" WidthRequest="40" Command="{Binding NavigateUpCommand}" IsEnabled="{Binding CanNavigateUp}" />
-                <Entry Grid.Column="3"
-                       Text="{Binding CurrentPath, Mode=TwoWay}"
-                       Placeholder="Enter a path..."
-                       ReturnType="Go" />
-                <Button Grid.Column="4" Text="Go" Command="{Binding NavigateCommand}" />
-                <Button Grid.Column="5" Text="Add Favorite" Command="{Binding AddFavoriteCommand}" />
-                <Button Grid.Column="6" Text="Remove Favorite" Command="{Binding RemoveFavoriteCommand}" />
+            <!-- ── Navigation toolbar ─────────────────────────────────── -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
+                  ColumnSpacing="6">
+
+                <Button Grid.Column="0"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding NavigateBackCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=ArrowLeft}"
+                        IsEnabled="{Binding CanNavigateBack}"/>
+                <Button Grid.Column="1"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding NavigateForwardCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=ArrowRight}"
+                        IsEnabled="{Binding CanNavigateForward}"/>
+                <Button Grid.Column="2"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding NavigateUpCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=ArrowUp}"
+                        IsEnabled="{Binding CanNavigateUp}"/>
+
+                <Border Grid.Column="3"
+                        BackgroundColor="{StaticResource Surface}"
+                        StrokeThickness="0"
+                        Padding="10,0"
+                        VerticalOptions="Center">
+                    <Entry Text="{Binding CurrentPath, Mode=TwoWay}"
+                           Placeholder="Enter a path…"
+                           ReturnType="Go"
+                           FontSize="13"
+                           BackgroundColor="Transparent"
+                           TextColor="{StaticResource TextPrimary}"
+                           PlaceholderColor="{StaticResource TextMuted}"
+                           VerticalOptions="Center"/>
+                </Border>
+
+                <Button Grid.Column="4"
+                        Text="Go"
+                        Style="{StaticResource AccentButton}"
+                        Command="{Binding NavigateCommand}"/>
+                <Button Grid.Column="5"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding AddFavoriteCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Star}"/>
+                <Button Grid.Column="6"
+                        Style="{StaticResource GhostButton}"
+                        Command="{Binding RemoveFavoriteCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
             </Grid>
 
-            <!-- Search toolbar -->
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                <Entry Grid.Column="0"
-                       Text="{Binding SearchQuery, Mode=TwoWay}"
-                       Placeholder="Search…" />
-                <Button Grid.Column="1" Text="Name" Clicked="OnFileNameModeClicked">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="True">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                            <Setter Property="TextColor" Value="White" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="False">
-                            <Setter Property="BackgroundColor" Value="#E2E8F0" />
-                            <Setter Property="TextColor" Value="#475569" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-                <Button Grid.Column="2" Text="Content" Clicked="OnFileContentModeClicked">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="False">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
-                            <Setter Property="TextColor" Value="White" />
-                        </DataTrigger>
-                        <DataTrigger TargetType="Button" Binding="{Binding IsFileNameSearch}" Value="True">
-                            <Setter Property="BackgroundColor" Value="#E2E8F0" />
-                            <Setter Property="TextColor" Value="#475569" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-                <Button Grid.Column="3" Text="Save" Command="{Binding SaveSearchCommand}" />
-                <Button Grid.Column="4" Text="✕" Command="{Binding ClearSearchCommand}" />
+            <!-- ── Search toolbar ─────────────────────────────────────── -->
+            <Grid Grid.Row="1"
+                  ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnSpacing="6">
+
+                <Border Grid.Column="0"
+                        BackgroundColor="{StaticResource Surface}"
+                        StrokeThickness="0"
+                        Padding="10,0"
+                        VerticalOptions="Center">
+                    <Grid ColumnDefinitions="Auto,*"
+                            ColumnSpacing="8">
+                        <mi:MauiIcon Icon="{mi:FontAwesomeSolid MagnifyingGlass}"
+                                     IconColor="{StaticResource TextMuted}"
+                                     IconSize="{StaticResource AppIconSize}"
+                                     VerticalOptions="Center"/>
+                        <Entry Grid.Column="1"
+                               Text="{Binding SearchQuery, Mode=TwoWay}"
+                               Placeholder="Search current folder…"
+                               FontSize="13"
+                               BackgroundColor="Transparent"
+                               TextColor="{StaticResource TextPrimary}"
+                               PlaceholderColor="{StaticResource TextMuted}"
+                               VerticalOptions="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Segmented mode toggle -->
+                <Border Grid.Column="1"
+                        BackgroundColor="{StaticResource Surface}"
+                        StrokeShape="RoundRectangle 8"
+                        Stroke="{StaticResource SurfaceBorder}"
+                        StrokeThickness="1"
+                        Padding="3">
+                    <HorizontalStackLayout Spacing="2">
+                        <Button Text="Name"
+                                Clicked="OnFileNameModeClicked"
+                                FontSize="12"
+                                Padding="12,4"
+                                BorderWidth="0"
+                                CornerRadius="6"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource TextSecondary}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button"
+                                             Binding="{Binding IsFileNameSearch}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource Primary}"/>
+                                    <Setter Property="TextColor"
+                                            Value="White"/>
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                        <Button Text="Content"
+                                Clicked="OnFileContentModeClicked"
+                                FontSize="12"
+                                Padding="12,4"
+                                BorderWidth="0"
+                                CornerRadius="6"
+                                BackgroundColor="Transparent"
+                                TextColor="{StaticResource TextSecondary}">
+                            <Button.Triggers>
+                                <DataTrigger TargetType="Button"
+                                             Binding="{Binding IsFileNameSearch}"
+                                             Value="False">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource Primary}"/>
+                                    <Setter Property="TextColor"
+                                            Value="White"/>
+                                </DataTrigger>
+                            </Button.Triggers>
+                        </Button>
+                    </HorizontalStackLayout>
+                </Border>
+
+                <Button Grid.Column="2"
+                        Text="Save"
+                        Style="{StaticResource SurfaceButton}"
+                        Command="{Binding SaveSearchCommand}"/>
+                <Button Grid.Column="3"
+                        Style="{StaticResource GhostButton}"
+                        Command="{Binding ClearSearchCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
             </Grid>
 
-            <!-- Breadcrumbs -->
+            <!-- ── Breadcrumbs ────────────────────────────────────────── -->
             <CollectionView Grid.Row="2"
-                            HeightRequest="27"
+                            HeightRequest="28"
                             VerticalOptions="Start"
                             ItemsSource="{Binding Breadcrumbs}"
                             ItemsLayout="HorizontalList"
@@ -168,20 +347,29 @@
                             SelectedItem="{Binding SelectedBreadcrumb, Mode=TwoWay}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:BreadcrumbSegment">
-                        <Border Padding="10,4" Margin="0,0,4,0" Stroke="#CBD5E1" StrokeThickness="1" StrokeShape="RoundRectangle 6">
-                            <Label Text="{Binding Name}" FontSize="12" />
+                        <Border Padding="8,4"
+                                Margin="0,0,3,0"
+                                BackgroundColor="{StaticResource Surface}"
+                                Stroke="{StaticResource SurfaceBorder}"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 5"
+                                VerticalOptions="Center">
+                            <Label Text="{Binding Name}"
+                                   FontSize="11"
+                                   TextColor="{StaticResource TextSecondary}"/>
                         </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!-- Status bar -->
+            <!-- ── Status bar ─────────────────────────────────────────── -->
             <Label Grid.Row="3"
                    Text="{Binding StatusText}"
-                   FontSize="12"
-                   TextColor="#475569" />
+                   FontSize="11"
+                   TextColor="{StaticResource TextMuted}"
+                   Margin="2,0,0,0"/>
 
-            <!-- Directory view (hidden when search is active) -->
+            <!-- ── Directory view ─────────────────────────────────────── -->
             <CollectionView Grid.Row="4"
                             ItemsSource="{Binding Entries}"
                             SelectionMode="Single"
@@ -189,35 +377,66 @@
                             IsVisible="{Binding IsSearchActive, Converter={StaticResource InvertBool}}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:FileSystemEntry">
-                        <Grid Padding="8" ColumnDefinitions="Auto,*,Auto">
-                            <Label Text="{Binding Glyph}" FontSize="18" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="1" Text="{Binding Name}" Margin="8,0,0,0" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="2" Text="{Binding Details}" FontSize="12" TextColor="#64748B" VerticalTextAlignment="Center" />
+                        <Grid Padding="12,7"
+                              ColumnDefinitions="28,*,Auto">
+                            <mi:MauiIcon Icon="{Binding Icon}"
+                                         IconColor="{StaticResource TextMuted}"
+                                         IconSize="{StaticResource AppIconSize}"
+                                         HorizontalOptions="Center"
+                                         VerticalOptions="Center"/>
+                            <Label Grid.Column="1"
+                                   Text="{Binding Name}"
+                                   Margin="8,0,0,0"
+                                   FontSize="13"
+                                   TextColor="{StaticResource TextPrimary}"
+                                   VerticalTextAlignment="Center"/>
+                            <Label Grid.Column="2"
+                                   Text="{Binding Details}"
+                                   FontSize="11"
+                                   TextColor="{StaticResource TextMuted}"
+                                   VerticalTextAlignment="Center"/>
                         </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!-- Search results view (visible when search is active) -->
+            <!-- ── Search results view ────────────────────────────────── -->
             <CollectionView Grid.Row="4"
                             ItemsSource="{Binding SearchResults}"
                             SelectionMode="None"
                             IsVisible="{Binding IsSearchActive}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:SearchResult">
-                        <Grid Padding="8" ColumnDefinitions="Auto,*">
+                        <Grid Padding="12,7"
+                              ColumnDefinitions="28,*">
                             <Grid.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnSearchResultTapped" />
+                                <TapGestureRecognizer Tapped="OnSearchResultTapped"/>
                             </Grid.GestureRecognizers>
-                            <Label Text="{Binding Glyph}" FontSize="18" VerticalTextAlignment="Center" />
-                            <VerticalStackLayout Grid.Column="1" Margin="8,0,0,0" Spacing="2">
-                                <Label Text="{Binding Name}" VerticalTextAlignment="Center" />
-                                <Label Text="{Binding FullPath}" FontSize="11" TextColor="#64748B" />
-                                <Label Text="{Binding MatchContext}"
-                                       FontSize="11"
-                                       TextColor="#475569"
-                                       FontAttributes="Italic"
-                                       IsVisible="{Binding HasMatchContext}" />
+                            <mi:MauiIcon Icon="{Binding Icon}"
+                                         IconColor="{StaticResource TextMuted}"
+                                         IconSize="{StaticResource AppIconSize}"
+                                         HorizontalOptions="Center"
+                                         VerticalOptions="Center"/>
+                            <VerticalStackLayout Grid.Column="1"
+                                                 Margin="8,0,0,0"
+                                                 Spacing="2">
+                                <Label Text="{Binding Name}"
+                                       FontSize="13"
+                                       TextColor="{StaticResource TextPrimary}"/>
+                                <Label Text="{Binding FullPath}"
+                                       FontSize="10"
+                                       TextColor="{StaticResource TextMuted}"/>
+                                <Border IsVisible="{Binding HasMatchContext}"
+                                        BackgroundColor="#1A2A40"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 4"
+                                        Padding="7,4"
+                                        Margin="0,3,0,0">
+                                    <Label Text="{Binding MatchContext}"
+                                           FontSize="11"
+                                           TextColor="{StaticResource TextSecondary}"
+                                           FontAttributes="Italic"/>
+                                </Border>
                             </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>
