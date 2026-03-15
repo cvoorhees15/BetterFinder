@@ -199,7 +199,7 @@
               Padding="16,14">
 
             <!-- ── Navigation toolbar ─────────────────────────────────── -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto"
                   ColumnSpacing="6">
 
                 <Button Grid.Column="0"
@@ -250,6 +250,23 @@
                         Command="{Binding RemoveFavoriteCommand}"
                         FontSize="{StaticResource ToolbarIconSize}"
                         mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
+
+                <!-- Toggle show/hide hidden files (dot-prefixed entries) -->
+                <Button Grid.Column="7"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding ToggleHiddenFilesCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Eye}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding ShowHiddenFiles}"
+                                     Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+                            <Setter Property="TextColor" Value="White"/>
+                            <Setter Property="BorderColor" Value="{StaticResource Primary}"/>
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
             </Grid>
 
             <!-- ── Search toolbar ─────────────────────────────────────── -->

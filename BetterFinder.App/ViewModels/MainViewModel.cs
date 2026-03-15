@@ -30,6 +30,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private string _searchQuery = string.Empty;
     private bool _isSearchActive;
     private bool _isFileNameSearch = true;
+    private bool _showHiddenFiles;
     private CancellationTokenSource? _searchCts;
 
     /// <summary>
@@ -65,6 +66,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RemoveSavedSearchCommand = new Command<SavedSearch>(RemoveSavedSearch);
         RunSavedSearchCommand = new Command<SavedSearch>(RunSavedSearch);
         ClearSearchCommand = new Command(ClearSearch);
+        ToggleHiddenFilesCommand = new Command(() => ShowHiddenFiles = !ShowHiddenFiles);
 
         Entries = new ObservableCollection<FileSystemEntry>();
         Favorites = new ObservableCollection<FavoriteLocation>();
@@ -143,6 +145,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Clears the current search query and returns to the directory view.</summary>
     public ICommand ClearSearchCommand { get; }
 
+    /// <summary>Toggles <see cref="ShowHiddenFiles"/> between <see langword="true"/> and <see langword="false"/>.</summary>
+    public ICommand ToggleHiddenFilesCommand { get; }
+
     /// <summary>
     /// Gets or sets the absolute path shown in the address bar.
     /// Setting this property does not navigate; use <see cref="NavigateCommand"/> to navigate.
@@ -199,6 +204,26 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (SetProperty(ref _isFileNameSearch, value) && IsSearchActive)
             {
                 OnSearchQueryChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether hidden entries (names starting with <c>.</c>)
+    /// are included in the directory listing and search results.
+    /// Toggling this value immediately refreshes the current view.
+    /// </summary>
+    public bool ShowHiddenFiles
+    {
+        get => _showHiddenFiles;
+        set
+        {
+            if (SetProperty(ref _showHiddenFiles, value))
+            {
+                if (IsSearchActive)
+                    OnSearchQueryChanged();
+                else
+                    LoadPath(CurrentPath, false);
             }
         }
     }
@@ -487,6 +512,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var entries = _fileSystemService.GetEntries(path);
         foreach (var entry in entries)
         {
+            if (!ShowHiddenFiles && IsHiddenEntry(entry.Name))
+            {
+                continue;
+            }
+
             Entries.Add(entry);
         }
 
@@ -726,6 +756,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
             var mode = IsFileNameSearch ? SearchMode.FileName : SearchMode.FileContent;
             await foreach (var result in _searchService.SearchAsync(CurrentPath, SearchQuery, mode, ct))
             {
+                if (!ShowHiddenFiles && IsHiddenEntry(result.Name))
+                {
+                    continue;
+                }
+
                 var captured = result;
                 MainThread.BeginInvokeOnMainThread(() => SearchResults.Add(captured));
             }
@@ -844,6 +879,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SavedSearches.Move(sourceIndex, targetIndex);
         _searchQueryStore.SaveSearches(SavedSearches);
     }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Returns <see langword="true"/> when <paramref name="name"/> represents a hidden
+    /// file-system entry. On Unix/macOS, entries whose names begin with <c>.</c> are
+    /// conventionally hidden.
+    /// </summary>
+    /// <param name="name">The file or directory name to test.</param>
+    private static bool IsHiddenEntry(string name) => name.StartsWith('.');
 
     // ── Infrastructure ───────────────────────────────────────────────────────
 
