@@ -7,6 +7,12 @@ using BetterFinder.App.Services;
 
 namespace BetterFinder.App.ViewModels;
 
+/// <summary>
+/// The primary view model for <c>MainPage</c>. Manages all file-browser state including
+/// the current directory, navigation history, breadcrumbs, favorites, and search.
+/// Implements <see cref="INotifyPropertyChanged"/> so that the XAML bindings update
+/// automatically when state changes.
+/// </summary>
 public sealed class MainViewModel : INotifyPropertyChanged
 {
     private readonly IFileSystemService _fileSystemService;
@@ -25,6 +31,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isFileNameSearch = true;
     private CancellationTokenSource? _searchCts;
 
+    /// <summary>
+    /// Initializes the view model, wires up all commands, loads persisted favorites
+    /// and saved searches, then navigates to the initial directory.
+    /// </summary>
+    /// <param name="fileSystemService">Service for enumerating directory contents.</param>
+    /// <param name="favoritesStore">Persistence store for favorite locations.</param>
+    /// <param name="searchService">Service for performing async file searches.</param>
+    /// <param name="searchQueryStore">Persistence store for saved search queries.</param>
     public MainViewModel(
         IFileSystemService fileSystemService,
         IFavoritesStore favoritesStore,
@@ -71,40 +85,84 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Gets the collection of file-system entries for the current directory.</summary>
     public ObservableCollection<FileSystemEntry> Entries { get; }
+
+    /// <summary>Gets the collection of pinned favorite locations shown in the sidebar.</summary>
     public ObservableCollection<FavoriteLocation> Favorites { get; }
+
+    /// <summary>Gets the ordered breadcrumb segments representing the current path.</summary>
     public ObservableCollection<BreadcrumbSegment> Breadcrumbs { get; }
+
+    /// <summary>Gets the collection of results from the most recent search operation.</summary>
     public ObservableCollection<SearchResult> SearchResults { get; }
+
+    /// <summary>Gets the collection of user-saved search queries shown in the sidebar.</summary>
     public ObservableCollection<SavedSearch> SavedSearches { get; }
 
+    /// <summary>Navigates to the path entered in the address bar (<see cref="CurrentPath"/>).</summary>
     public ICommand NavigateCommand { get; }
+
+    /// <summary>Navigates to the parent of the current directory.</summary>
     public ICommand NavigateUpCommand { get; }
+
+    /// <summary>Navigates back one step in the navigation history.</summary>
     public ICommand NavigateBackCommand { get; }
+
+    /// <summary>Navigates forward one step in the navigation history.</summary>
     public ICommand NavigateForwardCommand { get; }
+
+    /// <summary>Adds the current directory to the Favorites list.</summary>
     public ICommand AddFavoriteCommand { get; }
+
+    /// <summary>Removes the current directory from the Favorites list.</summary>
     public ICommand RemoveFavoriteCommand { get; }
+
+    /// <summary>Opens the selected <see cref="FileSystemEntry"/> (navigates if directory, shows status if file).</summary>
     public ICommand OpenSelectedCommand { get; }
+
+    /// <summary>Navigates to the path of the given <see cref="FavoriteLocation"/>.</summary>
     public ICommand OpenFavoriteCommand { get; }
+
+    /// <summary>Navigates to the path represented by the given <see cref="BreadcrumbSegment"/>.</summary>
     public ICommand NavigateToBreadcrumbCommand { get; }
+
+    /// <summary>Saves the current search query as a new <see cref="SavedSearch"/> entry.</summary>
     public ICommand SaveSearchCommand { get; }
+
+    /// <summary>Removes the given <see cref="SavedSearch"/> from the saved-searches list.</summary>
     public ICommand RemoveSavedSearchCommand { get; }
+
+    /// <summary>Loads and executes the given <see cref="SavedSearch"/>.</summary>
     public ICommand RunSavedSearchCommand { get; }
+
+    /// <summary>Clears the current search query and returns to the directory view.</summary>
     public ICommand ClearSearchCommand { get; }
 
+    /// <summary>
+    /// Gets or sets the absolute path shown in the address bar.
+    /// Setting this property does not navigate; use <see cref="NavigateCommand"/> to navigate.
+    /// </summary>
     public string CurrentPath
     {
         get => _currentPath;
         set => SetProperty(ref _currentPath, value);
     }
 
+    /// <summary>Gets the status bar text describing the current state (item count, search results, errors).</summary>
     public string StatusText
     {
         get => _statusText;
         private set => SetProperty(ref _statusText, value);
     }
 
+    /// <summary>
+    /// Gets or sets the active search query string.
+    /// Changing this property triggers a debounced async search automatically.
+    /// </summary>
     public string SearchQuery
     {
         get => _searchQuery;
@@ -117,12 +175,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether a search is currently active (query is non-empty).
+    /// Controls which view is shown: the directory listing or the search results list.
+    /// </summary>
     public bool IsSearchActive
     {
         get => _isSearchActive;
         private set => SetProperty(ref _isSearchActive, value);
     }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the search mode is file-name matching.
+    /// <see langword="true"/> = <see cref="SearchMode.FileName"/>; <see langword="false"/> = <see cref="SearchMode.FileContent"/>.
+    /// Changing this while a search is active re-runs the search with the new mode.
+    /// </summary>
     public bool IsFileNameSearch
     {
         get => _isFileNameSearch;
@@ -135,10 +202,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Gets a value indicating whether back navigation is available.</summary>
     public bool CanNavigateBack => _historyIndex > 0;
 
+    /// <summary>Gets a value indicating whether forward navigation is available.</summary>
     public bool CanNavigateForward => _historyIndex >= 0 && _historyIndex < _history.Count - 1;
 
+    /// <summary>Gets a value indicating whether the current directory has a navigable parent.</summary>
     public bool CanNavigateUp
     {
         get
@@ -154,6 +224,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Gets or sets the selected entry in the directory listing.
+    /// Setting a non-null value immediately opens it (navigates if directory, updates status if file)
+    /// and then resets the selection to <see langword="null"/> to allow re-selection.
+    /// </summary>
     public FileSystemEntry? SelectedEntry
     {
         get => _selectedEntry;
@@ -167,6 +242,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Gets or sets the selected favorite in the sidebar.
+    /// Setting a non-null value immediately navigates to the favorite's path and resets the selection.
+    /// </summary>
     public FavoriteLocation? SelectedFavorite
     {
         get => _selectedFavorite;
@@ -180,6 +259,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Gets or sets the selected breadcrumb segment.
+    /// Setting a non-null value immediately navigates to that path and resets the selection.
+    /// </summary>
     public BreadcrumbSegment? SelectedBreadcrumb
     {
         get => _selectedBreadcrumb;
@@ -193,6 +276,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Validates <see cref="CurrentPath"/> and navigates to it if the directory exists.
+    /// </summary>
     private void NavigateToCurrentPath()
     {
         if (string.IsNullOrWhiteSpace(CurrentPath) || !Directory.Exists(CurrentPath))
@@ -204,6 +290,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(CurrentPath, true);
     }
 
+    /// <summary>Navigates to the parent directory of <see cref="CurrentPath"/>.</summary>
     private void NavigateUp()
     {
         try
@@ -220,6 +307,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Moves one step back in the navigation history without adding a new history entry.</summary>
     private void NavigateBack()
     {
         if (!CanNavigateBack)
@@ -231,6 +319,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(_history[_historyIndex], false);
     }
 
+    /// <summary>Moves one step forward in the navigation history without adding a new history entry.</summary>
     private void NavigateForward()
     {
         if (!CanNavigateForward)
@@ -242,6 +331,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(_history[_historyIndex], false);
     }
 
+    /// <summary>Navigates to the path stored in the given <paramref name="favorite"/>.</summary>
+    /// <param name="favorite">The favorite to open, or <see langword="null"/> to do nothing.</param>
     private void OpenFavorite(FavoriteLocation? favorite)
     {
         if (favorite is null)
@@ -252,6 +343,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(favorite.FullPath, true);
     }
 
+    /// <summary>
+    /// Adds <see cref="CurrentPath"/> to the <see cref="Favorites"/> collection and persists it.
+    /// Uses a well-known icon for common paths (Home, Root, Hard Drive) and a generic star icon otherwise.
+    /// Does nothing if the path is invalid or already in favorites.
+    /// </summary>
     private void AddCurrentPathToFavorites()
     {
         if (string.IsNullOrWhiteSpace(CurrentPath) || !Directory.Exists(CurrentPath))
@@ -280,6 +376,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"Added to favorites ({Favorites.Count}): {CurrentPath}";
     }
 
+    /// <summary>
+    /// Removes the favorite matching <see cref="CurrentPath"/> from <see cref="Favorites"/> and persists the change.
+    /// Does nothing if the current path is not in favorites.
+    /// </summary>
     private void RemoveCurrentPathFromFavorites()
     {
         if (string.IsNullOrWhiteSpace(CurrentPath))
@@ -300,6 +400,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"Removed from favorites ({Favorites.Count}): {CurrentPath}";
     }
 
+    /// <summary>Navigates to the path stored in the given breadcrumb segment.</summary>
+    /// <param name="breadcrumb">The segment to navigate to, or <see langword="null"/> to do nothing.</param>
     private void NavigateToBreadcrumb(BreadcrumbSegment? breadcrumb)
     {
         if (breadcrumb is null)
@@ -310,6 +412,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(breadcrumb.FullPath, true);
     }
 
+    /// <summary>
+    /// Opens a file-system entry: navigates into it if it is a directory,
+    /// or updates the status bar with the file name if it is a file.
+    /// </summary>
+    /// <param name="entry">The entry to open, or <see langword="null"/> to do nothing.</param>
     private void OpenEntry(FileSystemEntry? entry)
     {
         if (entry is null)
@@ -326,6 +433,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         LoadPath(entry.FullPath, true);
     }
 
+    /// <summary>
+    /// Core navigation method: sets <see cref="CurrentPath"/>, reloads <see cref="Entries"/>,
+    /// rebuilds <see cref="Breadcrumbs"/>, and optionally pushes the path onto the history stack.
+    /// </summary>
+    /// <param name="path">The absolute directory path to navigate to.</param>
+    /// <param name="addToHistory">
+    /// <see langword="true"/> to record the path in navigation history;
+    /// <see langword="false"/> when navigating via back/forward to avoid duplicating history entries.
+    /// </param>
     private void LoadPath(string path, bool addToHistory)
     {
         if (!Directory.Exists(path))
@@ -355,6 +471,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"{Entries.Count} item(s) in {path}";
     }
 
+    /// <summary>
+    /// Appends <paramref name="path"/> to the navigation history, truncating any forward entries
+    /// that would be unreachable after the new navigation. No-ops if the path matches the current history entry.
+    /// </summary>
+    /// <param name="path">The path to push onto the history stack.</param>
     private void PushHistory(string path)
     {
         if (_historyIndex >= 0 && _history[_historyIndex].Equals(path, StringComparison.OrdinalIgnoreCase))
@@ -371,6 +492,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _historyIndex = _history.Count - 1;
     }
 
+    /// <summary>
+    /// Rebuilds the <see cref="Breadcrumbs"/> collection for the given path by splitting it
+    /// into its root and individual directory segments, each with its cumulative full path.
+    /// </summary>
+    /// <param name="fullPath">The absolute path to decompose into breadcrumb segments.</param>
     private void UpdateBreadcrumbs(string fullPath)
     {
         Breadcrumbs.Clear();
@@ -404,6 +530,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Loads favorites from the persistence store. Falls back to the built-in default favorites
+    /// (Home, Root, Hard Drive) when no saved favorites exist.
+    /// Deduplicates by path and filters out paths that no longer exist on disk.
+    /// </summary>
     private void LoadFavorites()
     {
         var savedFavorites = _favoritesStore.LoadFavorites();
@@ -418,11 +549,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Persists the current <see cref="Favorites"/> collection to the favorites store.</summary>
     private void PersistFavorites()
     {
         _favoritesStore.SaveFavorites(Favorites);
     }
 
+    /// <summary>
+    /// Moves <paramref name="source"/> to the position currently occupied by <paramref name="target"/>
+    /// in the <see cref="Favorites"/> collection and persists the new order.
+    /// </summary>
+    /// <param name="source">The favorite being dragged.</param>
+    /// <param name="target">The favorite being dropped onto.</param>
     public void ReorderFavorite(FavoriteLocation source, FavoriteLocation target)
     {
         var sourceIndex = Favorites.IndexOf(source);
@@ -438,6 +576,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"Reordered favorites ({Favorites.Count}).";
     }
 
+    /// <summary>
+    /// Builds the three default favorites shown on first launch: Home, Root, and Hard Drive.
+    /// The Hard Drive path is resolved via <see cref="IFileSystemService.ResolveDefaultHardDrivePath"/>.
+    /// </summary>
+    /// <returns>An array of three default <see cref="FavoriteLocation"/> instances.</returns>
     private FavoriteLocation[] GetDefaultFavorites()
     {
         var rootPath = Path.GetPathRoot(_fileSystemService.GetInitialDirectory()) ?? "/";
@@ -452,6 +595,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ];
     }
 
+    /// <summary>
+    /// Attempts to find a default favorite (Home, Root, Hard Drive) for the given path,
+    /// so that well-known locations get their canonical icon and name rather than a generic star.
+    /// </summary>
+    /// <param name="path">The path to look up.</param>
+    /// <param name="favorite">
+    /// When this method returns <see langword="true"/>, contains the matching default favorite.
+    /// </param>
+    /// <returns><see langword="true"/> if a matching default favorite was found; otherwise <see langword="false"/>.</returns>
     private bool TryGetDefaultFavorite(string path, out FavoriteLocation favorite)
     {
         favorite = null!;
@@ -467,6 +619,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         return true;
     }
 
+    /// <summary>Creates a new <see cref="FavoriteLocation"/> with the given display name, path, and icon glyph.</summary>
+    /// <param name="name">Display label for the sidebar entry.</param>
+    /// <param name="path">Absolute file-system path.</param>
+    /// <param name="glyph">Icon identifier passed to <see cref="AppIconMapper.GetFavoriteIcon"/>.</param>
+    /// <returns>A new <see cref="FavoriteLocation"/> instance.</returns>
     private static FavoriteLocation CreateFavorite(string name, string path, string glyph)
     {
         return new FavoriteLocation
@@ -477,6 +634,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         };
     }
 
+    /// <summary>
+    /// Derives a human-friendly display name from a path by returning the last
+    /// directory component, or the root (e.g. <c>/</c>) when the path has no components.
+    /// </summary>
+    /// <param name="path">The absolute path to derive a name from.</param>
+    /// <returns>A short display name suitable for a sidebar label.</returns>
     private static string GetDisplayNameForPath(string path)
     {
         var trimmed = path.TrimEnd(Path.DirectorySeparatorChar);
@@ -493,6 +656,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     // ── Search ──────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Called whenever <see cref="SearchQuery"/> changes.
+    /// Cancels any in-flight search, clears results if the query is empty,
+    /// or starts a new debounced search task.
+    /// </summary>
     private void OnSearchQueryChanged()
     {
         _searchCts?.Cancel();
@@ -513,6 +681,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _ = RunSearchAsync(cts.Token);
     }
 
+    /// <summary>
+    /// Executes the active search with a 300 ms debounce delay, streaming results from
+    /// <see cref="ISearchService.SearchAsync"/> onto the main thread.
+    /// Silently exits on cancellation (expected when the user continues typing).
+    /// </summary>
+    /// <param name="ct">Token that is cancelled when the query changes.</param>
     private async Task RunSearchAsync(CancellationToken ct)
     {
         try
@@ -540,6 +714,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (OperationCanceledException) { /* expected on new keystrokes */ }
     }
 
+    /// <summary>
+    /// Saves the current <see cref="SearchQuery"/> and active mode as a new <see cref="SavedSearch"/>,
+    /// truncating the name to 30 characters if necessary, then persists the updated list.
+    /// Does nothing if the query is empty.
+    /// </summary>
     private void SaveCurrentSearch()
     {
         if (string.IsNullOrWhiteSpace(SearchQuery))
@@ -562,6 +741,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"Saved search: \u201c{name}\u201d";
     }
 
+    /// <summary>
+    /// Removes <paramref name="search"/> from <see cref="SavedSearches"/> and persists the updated list.
+    /// </summary>
+    /// <param name="search">The saved search to remove, or <see langword="null"/> to do nothing.</param>
     private void RemoveSavedSearch(SavedSearch? search)
     {
         if (search is null)
@@ -573,6 +756,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _searchQueryStore.SaveSearches(SavedSearches);
     }
 
+    /// <summary>
+    /// Loads and executes a previously saved search by restoring its mode and query,
+    /// which triggers <see cref="OnSearchQueryChanged"/> automatically.
+    /// </summary>
+    /// <param name="search">The saved search to run, or <see langword="null"/> to do nothing.</param>
     private void RunSavedSearch(SavedSearch? search)
     {
         if (search is null)
@@ -585,6 +773,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SearchQuery = search.Query;
     }
 
+    /// <summary>
+    /// Cancels any running search, clears <see cref="SearchQuery"/> and <see cref="SearchResults"/>,
+    /// and restores the directory listing view.
+    /// </summary>
     private void ClearSearch()
     {
         _searchCts?.Cancel();
@@ -599,6 +791,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"{Entries.Count} item(s) in {CurrentPath}";
     }
 
+    /// <summary>Loads saved searches from the persistence store into <see cref="SavedSearches"/>.</summary>
     private void LoadSavedSearches()
     {
         foreach (var search in _searchQueryStore.LoadSearches())
@@ -607,6 +800,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Moves <paramref name="source"/> to the position currently occupied by <paramref name="target"/>
+    /// in the <see cref="SavedSearches"/> collection and persists the new order.
+    /// </summary>
+    /// <param name="source">The saved search being dragged.</param>
+    /// <param name="target">The saved search being dropped onto.</param>
     public void ReorderSavedSearch(SavedSearch source, SavedSearch target)
     {
         var sourceIndex = SavedSearches.IndexOf(source);
@@ -623,6 +822,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     // ── Infrastructure ───────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Sets <paramref name="storage"/> to <paramref name="value"/> and raises
+    /// <see cref="PropertyChanged"/> if the value actually changed.
+    /// </summary>
+    /// <typeparam name="T">The property type.</typeparam>
+    /// <param name="storage">A reference to the backing field.</param>
+    /// <param name="value">The new value to assign.</param>
+    /// <param name="propertyName">The property name; populated automatically by the compiler.</param>
+    /// <returns><see langword="true"/> if the value changed; otherwise <see langword="false"/>.</returns>
     private bool SetProperty<T>(ref T storage, T value, [CallerMemberName] string? propertyName = null)
     {
         if (EqualityComparer<T>.Default.Equals(storage, value))
@@ -635,6 +843,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         return true;
     }
 
+    /// <summary>Raises the <see cref="PropertyChanged"/> event for the specified property.</summary>
+    /// <param name="propertyName">The property name; populated automatically by the compiler.</param>
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

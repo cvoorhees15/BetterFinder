@@ -4,11 +4,30 @@ namespace BetterFinder.App.Models;
 
 using Icon = FontAwesomeSolidIcons;
 
+/// <summary>
+/// Maps file and directory names to their appropriate <see cref="FontAwesomeSolidIcons"/> icon.
+/// Folder names are matched by well-known convention (e.g. "src", ".git", "node_modules"),
+/// and file names are matched first by full name then by extension.
+/// </summary>
 public static class FileIconMapper
 {
+    /// <summary>
+    /// Returns the <see cref="FontAwesomeSolidIcons"/> icon for the given entry.
+    /// </summary>
+    /// <param name="name">The file or directory name (without parent path).</param>
+    /// <param name="isDirectory"><see langword="true"/> to look up a folder icon; <see langword="false"/> for a file icon.</param>
+    /// <returns>The most appropriate <see cref="FontAwesomeSolidIcons"/> value.</returns>
     public static Icon GetIcon(string name, bool isDirectory)
         => isDirectory ? GetFolderIcon(name) : GetFileIcon(name);
 
+    /// <summary>
+    /// Returns the icon for a directory based on its conventional name.
+    /// Recognizes common patterns such as version-control roots, dependency caches,
+    /// build outputs, asset folders, and platform-specific directories.
+    /// Falls back to a generic folder icon for unrecognized names.
+    /// </summary>
+    /// <param name="name">The directory name.</param>
+    /// <returns>The matching <see cref="Icon"/> value.</returns>
     private static Icon GetFolderIcon(string name) =>
         name.ToLowerInvariant() switch
         {
@@ -43,6 +62,14 @@ public static class FileIconMapper
             _ => Icon.Folder
         };
 
+    /// <summary>
+    /// Returns the icon for a file based on its full name or extension.
+    /// Special well-known file names (e.g. "Dockerfile", "Makefile", ".gitignore")
+    /// are checked first; all other files are matched by their extension.
+    /// Falls back to a generic file icon for unrecognized extensions.
+    /// </summary>
+    /// <param name="name">The file name including extension.</param>
+    /// <returns>The matching <see cref="Icon"/> value.</returns>
     private static Icon GetFileIcon(string name)
     {
         var lower = name.ToLowerInvariant();

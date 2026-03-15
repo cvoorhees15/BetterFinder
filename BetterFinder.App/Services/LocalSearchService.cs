@@ -2,12 +2,36 @@ using BetterFinder.App.Models;
 
 namespace BetterFinder.App.Services;
 
+/// <summary>
+/// Implements <see cref="ISearchService"/> by scanning the local file system recursively.
+/// Supports two modes: file-name matching and file-content (text) matching.
+/// Results are streamed incrementally and capped at <see cref="MaxResults"/> to keep
+/// the UI responsive on large directory trees.
+/// </summary>
 public sealed class LocalSearchService : ISearchService
 {
+    /// <summary>Maximum number of results returned per search to avoid overwhelming the UI.</summary>
     private const int MaxResults = 200;
+
+    /// <summary>Files larger than this threshold are skipped during content search.</summary>
     private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+    /// <summary>Number of bytes read from the start of a file to detect binary content.</summary>
     private const int BinaryCheckBytes = 8192; // 8 KB
 
+    /// <summary>
+    /// Searches the directory tree at <paramref name="rootPath"/> for entries matching
+    /// <paramref name="query"/> using the specified <paramref name="mode"/>, yielding
+    /// results as they are found.
+    /// </summary>
+    /// <param name="rootPath">The root directory to search recursively.</param>
+    /// <param name="query">The case-insensitive search term.</param>
+    /// <param name="mode">
+    /// <see cref="SearchMode.FileName"/> to match file/folder names;
+    /// <see cref="SearchMode.FileContent"/> to match text inside files.
+    /// </param>
+    /// <param name="ct">Cancellation token; throwing <see cref="OperationCanceledException"/> on new keystrokes is expected.</param>
+    /// <returns>An async stream of matching <see cref="SearchResult"/> objects.</returns>
     public async IAsyncEnumerable<SearchResult> SearchAsync(
         string rootPath, string query, SearchMode mode,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
@@ -144,6 +168,14 @@ public sealed class LocalSearchService : ISearchService
         }
     }
 
+    /// <summary>
+    /// Heuristically determines whether a file is binary by reading the first
+    /// <see cref="BinaryCheckBytes"/> bytes and checking for null bytes.
+    /// Returns <see langword="true"/> (treat as binary) if the file cannot be read.
+    /// </summary>
+    /// <param name="filePath">The path to the file to inspect.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns><see langword="true"/> if the file appears to be binary; otherwise <see langword="false"/>.</returns>
     private static async Task<bool> IsBinaryFileAsync(string filePath, CancellationToken ct)
     {
         try
@@ -168,6 +200,12 @@ public sealed class LocalSearchService : ISearchService
         }
     }
 
+    /// <summary>
+    /// Builds a <see cref="SearchResult"/> for the given path, distinguishing between
+    /// files and directories. Returns <see langword="null"/> if metadata cannot be read.
+    /// </summary>
+    /// <param name="path">The absolute path to the file or directory.</param>
+    /// <returns>A populated <see cref="SearchResult"/>, or <see langword="null"/> on failure.</returns>
     private static SearchResult? BuildResult(string path)
     {
         try

@@ -4,8 +4,18 @@ using MauiIcons.FontAwesome.Solid;
 
 namespace BetterFinder.App;
 
+/// <summary>
+/// Entry point for MAUI application configuration.
+/// Registers services, configures icon libraries, and builds the <see cref="MauiApp"/> host.
+/// </summary>
 public static class MauiProgram
 {
+    /// <summary>
+    /// Creates and configures the MAUI application host.
+    /// Registers all singleton services (file system, search, persistence, view model, and main page)
+    /// and initializes the FontAwesome Solid icon library.
+    /// </summary>
+    /// <returns>The fully configured <see cref="MauiApp"/> instance.</returns>
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();

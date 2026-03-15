@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    WindowsApp.xaml
+    WinUI 3 application root for the Windows platform target.
+    Application startup and MAUI host creation are handled in WindowsApp.xaml.cs.
+-->
 <maui:MauiWinUIApplication
     x:Class="BetterFinder.WindowsApp.WinUI.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -2,8 +2,18 @@ using BetterFinder.App.Models;
 
 namespace BetterFinder.App.Services;
 
+/// <summary>
+/// Implements <see cref="IFileSystemService"/> using the local file system APIs
+/// provided by the .NET runtime and MAUI's <see cref="FileSystem"/> helper.
+/// </summary>
 public sealed class LocalFileSystemService : IFileSystemService
 {
+    /// <summary>
+    /// Returns the current user's home directory as the initial navigation path.
+    /// Falls back to <see cref="FileSystem.AppDataDirectory"/> if the home directory
+    /// cannot be determined.
+    /// </summary>
+    /// <returns>An absolute path to the starting directory.</returns>
     public string GetInitialDirectory()
     {
         try
@@ -22,6 +32,15 @@ public sealed class LocalFileSystemService : IFileSystemService
         return FileSystem.AppDataDirectory;
     }
 
+    /// <summary>
+    /// Enumerates all directories (sorted A–Z) followed by all files (sorted A–Z) within
+    /// <paramref name="path"/>. Unreadable entries are skipped silently.
+    /// </summary>
+    /// <param name="path">The absolute path of the directory to list.</param>
+    /// <returns>
+    /// An ordered, read-only list of <see cref="FileSystemEntry"/> objects,
+    /// or an empty list if the directory does not exist.
+    /// </returns>
     public IReadOnlyList<FileSystemEntry> GetEntries(string path)
     {
         var result = new List<FileSystemEntry>();
@@ -67,6 +86,14 @@ public sealed class LocalFileSystemService : IFileSystemService
         return result;
     }
 
+    /// <summary>
+    /// Resolves the path to the primary macOS volume by scanning <c>/Volumes</c>
+    /// and selecting the first non-data volume (volumes whose names contain "data"
+    /// are deprioritized). Returns <paramref name="fallback"/> on non-macOS systems
+    /// or when no volume can be found.
+    /// </summary>
+    /// <param name="fallback">The path to return if no volume can be resolved.</param>
+    /// <returns>The resolved volume path, or <paramref name="fallback"/>.</returns>
     public string ResolveDefaultHardDrivePath(string fallback)
     {
         const string volumesPath = "/Volumes";

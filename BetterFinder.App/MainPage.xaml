@@ -10,7 +10,9 @@
              x:DataType="viewModels:MainViewModel"
              Title="BetterFinder">
 
+    <!-- ── Page resources ────────────────────────────────────────────────── -->
     <ContentPage.Resources>
+        <!-- Inverts a bool binding — used to show the directory view when IsSearchActive is false -->
         <local:BoolNegationConverter x:Key="InvertBool"/>
     </ContentPage.Resources>
 

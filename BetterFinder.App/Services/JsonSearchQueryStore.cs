@@ -3,6 +3,10 @@ using BetterFinder.App.Models;
 
 namespace BetterFinder.App.Services;
 
+/// <summary>
+/// Implements <see cref="ISearchQueryStore"/> by serializing saved searches to and from
+/// a JSON file (<c>searches.json</c>) stored in the MAUI app data directory.
+/// </summary>
 public sealed class JsonSearchQueryStore : ISearchQueryStore
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -12,6 +16,11 @@ public sealed class JsonSearchQueryStore : ISearchQueryStore
 
     private readonly string _searchesFilePath = Path.Combine(FileSystem.AppDataDirectory, "searches.json");
 
+    /// <summary>
+    /// Reads and deserializes the saved-searches JSON file.
+    /// Returns an empty list if the file is absent, empty, or cannot be parsed.
+    /// </summary>
+    /// <returns>A read-only list of <see cref="SavedSearch"/> entries.</returns>
     public IReadOnlyList<SavedSearch> LoadSearches()
     {
         try
@@ -35,6 +44,11 @@ public sealed class JsonSearchQueryStore : ISearchQueryStore
         }
     }
 
+    /// <summary>
+    /// Serializes <paramref name="searches"/> to the JSON file, creating the directory
+    /// if it does not already exist. Failures are silently swallowed.
+    /// </summary>
+    /// <param name="searches">The saved searches to persist.</param>
     public void SaveSearches(IEnumerable<SavedSearch> searches)
     {
         try
