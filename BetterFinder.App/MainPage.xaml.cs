@@ -179,6 +179,40 @@ public partial class MainPage : ContentPage
         }
     }
 
+    // ── Directory view ───────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Raised when an entry in the directory listing is double-tapped.
+    /// Navigates into directories (same as single-tap) and opens files
+    /// with the operating system's default application.
+    /// </summary>
+    private void OnEntryDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: Models.FileSystemEntry entry })
+        {
+            return;
+        }
+
+        if (BindingContext is not ViewModels.MainViewModel vm)
+        {
+            return;
+        }
+
+        if (entry.IsDirectory)
+        {
+            vm.OpenFavoriteCommand.Execute(new Models.FavoriteLocation
+            {
+                Name = entry.Name,
+                FullPath = entry.FullPath,
+                Glyph = "folder"
+            });
+        }
+        else
+        {
+            vm.OpenFile(entry.FullPath);
+        }
+    }
+
     // ── Search toolbar ───────────────────────────────────────────────────────
 
     /// <summary>

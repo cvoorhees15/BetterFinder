@@ -381,6 +381,11 @@
                     <DataTemplate x:DataType="models:FileSystemEntry">
                         <Grid Padding="12,7"
                               ColumnDefinitions="28,*,Auto">
+                            <Grid.GestureRecognizers>
+                                <!-- Double-tap opens files with the system's default application -->
+                                <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                      Tapped="OnEntryDoubleTapped"/>
+                            </Grid.GestureRecognizers>
                             <mi:MauiIcon Icon="{Binding Icon}"
                                          IconColor="{StaticResource TextMuted}"
                                          IconSize="{StaticResource AppIconSize}"

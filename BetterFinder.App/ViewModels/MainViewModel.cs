@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using BetterFinder.App.Models;
@@ -415,6 +416,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>
     /// Opens a file-system entry: navigates into it if it is a directory,
     /// or updates the status bar with the file name if it is a file.
+    /// To open a file with its default application, use <see cref="OpenFile"/>.
     /// </summary>
     /// <param name="entry">The entry to open, or <see langword="null"/> to do nothing.</param>
     private void OpenEntry(FileSystemEntry? entry)
@@ -431,6 +433,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
 
         LoadPath(entry.FullPath, true);
+    }
+
+    /// <summary>
+    /// Opens a file at <paramref name="path"/> using the operating system's default application
+    /// (the equivalent of double-clicking the file in Finder or Explorer).
+    /// Updates <see cref="StatusText"/> with the outcome.
+    /// </summary>
+    /// <param name="path">The absolute path of the file to open.</param>
+    public void OpenFile(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            });
+            StatusText = $"Opened: {Path.GetFileName(path)}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not open \"{Path.GetFileName(path)}\": {ex.Message}";
+        }
     }
 
     /// <summary>
