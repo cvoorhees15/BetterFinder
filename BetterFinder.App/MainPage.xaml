@@ -199,7 +199,7 @@
               Padding="16,14">
 
             <!-- ── Navigation toolbar ─────────────────────────────────── -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto"
                   ColumnSpacing="6">
 
                 <Button Grid.Column="0"
@@ -251,8 +251,25 @@
                         FontSize="{StaticResource ToolbarIconSize}"
                         mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
 
-                <!-- Toggle show/hide hidden files (dot-prefixed entries) -->
+                <!-- Toggle list view / icon grid view -->
                 <Button Grid.Column="7"
+                        Style="{StaticResource IconButton}"
+                        Command="{Binding ToggleViewModeCommand}"
+                        FontSize="{StaticResource ToolbarIconSize}"
+                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=List}">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button"
+                                     Binding="{Binding IsListView}"
+                                     Value="True">
+                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+                            <Setter Property="TextColor" Value="White"/>
+                            <Setter Property="BorderColor" Value="{StaticResource Primary}"/>
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+
+                <!-- Toggle show/hide hidden files (dot-prefixed entries) -->
+                <Button Grid.Column="8"
                         Style="{StaticResource IconButton}"
                         Command="{Binding ToggleHiddenFilesCommand}"
                         FontSize="{StaticResource ToolbarIconSize}"
@@ -388,12 +405,12 @@
                    TextColor="{StaticResource TextMuted}"
                    Margin="2,0,0,0"/>
 
-            <!-- ── Directory view ─────────────────────────────────────── -->
+            <!-- ── Directory list view ───────────────────────────────── -->
             <CollectionView Grid.Row="4"
                             ItemsSource="{Binding Entries}"
                             SelectionMode="Single"
                             SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
-                            IsVisible="{Binding IsSearchActive, Converter={StaticResource InvertBool}}">
+                            IsVisible="{Binding IsDirectoryListVisible}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:FileSystemEntry">
                         <Grid Padding="12,7"
@@ -419,6 +436,42 @@
                                    FontSize="11"
                                    TextColor="{StaticResource TextMuted}"
                                    VerticalTextAlignment="Center"/>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- ── Icon grid view ────────────────────────────────────── -->
+            <CollectionView Grid.Row="4"
+                            ItemsSource="{Binding Entries}"
+                            SelectionMode="Single"
+                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                            IsVisible="{Binding IsIconGridVisible}">
+                <CollectionView.ItemsLayout>
+                    <GridItemsLayout Orientation="Vertical" Span="5"/>
+                </CollectionView.ItemsLayout>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:FileSystemEntry">
+                        <Grid HeightRequest="90" Padding="6,8">
+                            <Grid.GestureRecognizers>
+                                <!-- Double-tap opens files with the system's default application -->
+                                <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                      Tapped="OnEntryDoubleTapped"/>
+                            </Grid.GestureRecognizers>
+                            <VerticalStackLayout Spacing="6"
+                                                 HorizontalOptions="Center"
+                                                 VerticalOptions="Center">
+                                <mi:MauiIcon Icon="{Binding Icon}"
+                                             IconColor="{StaticResource TextMuted}"
+                                             IconSize="28"
+                                             HorizontalOptions="Center"/>
+                                <Label Text="{Binding Name}"
+                                       FontSize="11"
+                                       TextColor="{StaticResource TextPrimary}"
+                                       HorizontalTextAlignment="Center"
+                                       LineBreakMode="TailTruncation"
+                                       MaxLines="2"/>
+                            </VerticalStackLayout>
                         </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>

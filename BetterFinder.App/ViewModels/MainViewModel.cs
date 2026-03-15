@@ -31,6 +31,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isSearchActive;
     private bool _isFileNameSearch = true;
     private bool _showHiddenFiles;
+    private bool _isListView = true;
     private CancellationTokenSource? _searchCts;
 
     /// <summary>
@@ -67,6 +68,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RunSavedSearchCommand = new Command<SavedSearch>(RunSavedSearch);
         ClearSearchCommand = new Command(ClearSearch);
         ToggleHiddenFilesCommand = new Command(() => ShowHiddenFiles = !ShowHiddenFiles);
+        ToggleViewModeCommand = new Command(() => IsListView = !IsListView);
 
         Entries = new ObservableCollection<FileSystemEntry>();
         Favorites = new ObservableCollection<FavoriteLocation>();
@@ -148,6 +150,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Toggles <see cref="ShowHiddenFiles"/> between <see langword="true"/> and <see langword="false"/>.</summary>
     public ICommand ToggleHiddenFilesCommand { get; }
 
+    /// <summary>Toggles <see cref="IsListView"/> between list view and icon grid view.</summary>
+    public ICommand ToggleViewModeCommand { get; }
+
     /// <summary>
     /// Gets or sets the absolute path shown in the address bar.
     /// Setting this property does not navigate; use <see cref="NavigateCommand"/> to navigate.
@@ -188,7 +193,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public bool IsSearchActive
     {
         get => _isSearchActive;
-        private set => SetProperty(ref _isSearchActive, value);
+        private set
+        {
+            if (SetProperty(ref _isSearchActive, value))
+            {
+                OnPropertyChanged(nameof(IsDirectoryListVisible));
+                OnPropertyChanged(nameof(IsIconGridVisible));
+            }
+        }
     }
 
     /// <summary>
@@ -227,6 +239,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
             }
         }
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the directory contents are shown as a vertical list.
+    /// When <see langword="false"/>, an icon grid is shown instead.
+    /// Changing this value immediately switches the active view.
+    /// </summary>
+    public bool IsListView
+    {
+        get => _isListView;
+        set
+        {
+            if (SetProperty(ref _isListView, value))
+            {
+                OnPropertyChanged(nameof(IsDirectoryListVisible));
+                OnPropertyChanged(nameof(IsIconGridVisible));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the directory list view should be visible.
+    /// <see langword="true"/> when no search is active and <see cref="IsListView"/> is <see langword="true"/>.
+    /// </summary>
+    public bool IsDirectoryListVisible => !IsSearchActive && IsListView;
+
+    /// <summary>
+    /// Gets a value indicating whether the icon grid view should be visible.
+    /// <see langword="true"/> when no search is active and <see cref="IsListView"/> is <see langword="false"/>.
+    /// </summary>
+    public bool IsIconGridVisible => !IsSearchActive && !IsListView;
 
     /// <summary>Gets a value indicating whether back navigation is available.</summary>
     public bool CanNavigateBack => _historyIndex > 0;
