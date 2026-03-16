@@ -294,18 +294,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>
     /// Gets or sets the selected entry in the directory listing.
-    /// Setting a non-null value immediately opens it (navigates if directory, updates status if file)
-    /// and then resets the selection to <see langword="null"/> to allow re-selection.
+    /// Single-click selection is kept so the UI can highlight the active file or folder.
+    /// Opening is handled separately by double-click gestures.
     /// </summary>
     public FileSystemEntry? SelectedEntry
     {
         get => _selectedEntry;
         set
         {
+            if (ReferenceEquals(_selectedEntry, value))
+            {
+                return;
+            }
+
+            if (_selectedEntry is not null)
+            {
+                _selectedEntry.IsSelected = false;
+            }
+
             if (SetProperty(ref _selectedEntry, value) && value is not null)
             {
-                OpenEntry(value);
-                SelectedEntry = null;
+                value.IsSelected = true;
             }
         }
     }
@@ -543,6 +552,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
 
         CurrentPath = path;
+        SelectedEntry = null;
         Entries.Clear();
         UpdateBreadcrumbs(path);
 

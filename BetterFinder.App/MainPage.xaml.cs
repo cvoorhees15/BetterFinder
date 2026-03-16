@@ -182,6 +182,49 @@ public partial class MainPage : ContentPage
     // ── Directory view ───────────────────────────────────────────────────────
 
     /// <summary>
+    /// Raised when an entry in the directory listing is single-tapped.
+    /// Updates the active selection so the item stays highlighted.
+    /// </summary>
+    private void OnEntryTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: Models.FileSystemEntry entry })
+        {
+            return;
+        }
+
+        if (BindingContext is ViewModels.MainViewModel vm)
+        {
+            vm.SelectedEntry = entry;
+        }
+    }
+
+    /// <summary>
+    /// Raised when the pointer enters a directory entry; enables hover highlighting.
+    /// </summary>
+    private void OnEntryPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: Models.FileSystemEntry entry })
+        {
+            return;
+        }
+
+        entry.IsHovered = true;
+    }
+
+    /// <summary>
+    /// Raised when the pointer exits a directory entry; clears hover highlighting.
+    /// </summary>
+    private void OnEntryPointerExited(object? sender, PointerEventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: Models.FileSystemEntry entry })
+        {
+            return;
+        }
+
+        entry.IsHovered = false;
+    }
+
+    /// <summary>
     /// Raised when an entry in the directory listing is double-tapped.
     /// Navigates into directories (same as single-tap) and opens files
     /// with the operating system's default application.

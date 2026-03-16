@@ -408,35 +408,59 @@
             <!-- ── Directory list view ───────────────────────────────── -->
             <CollectionView Grid.Row="4"
                             ItemsSource="{Binding Entries}"
-                            SelectionMode="Single"
-                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                            SelectionMode="None"
                             IsVisible="{Binding IsDirectoryListVisible}">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:FileSystemEntry">
-                        <Grid Padding="12,7"
-                              ColumnDefinitions="28,*,Auto">
-                            <Grid.GestureRecognizers>
-                                <!-- Double-tap opens files with the system's default application -->
-                                <TapGestureRecognizer NumberOfTapsRequired="2"
-                                                      Tapped="OnEntryDoubleTapped"/>
-                            </Grid.GestureRecognizers>
-                            <mi:MauiIcon Icon="{Binding Icon}"
-                                         IconColor="{StaticResource TextMuted}"
-                                         IconSize="{StaticResource AppIconSize}"
-                                         HorizontalOptions="Center"
-                                         VerticalOptions="Center"/>
-                            <Label Grid.Column="1"
-                                   Text="{Binding Name}"
-                                   Margin="8,0,0,0"
-                                   FontSize="13"
-                                   TextColor="{StaticResource TextPrimary}"
-                                   VerticalTextAlignment="Center"/>
-                            <Label Grid.Column="2"
-                                   Text="{Binding Details}"
-                                   FontSize="11"
-                                   TextColor="{StaticResource TextMuted}"
-                                   VerticalTextAlignment="Center"/>
-                        </Grid>
+                        <Border Padding="12,7"
+                                Margin="2,1"
+                                BackgroundColor="Transparent"
+                                Stroke="Transparent"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 8">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding IsHovered}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource SurfaceHover}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding IsSelected}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource SurfaceActive}"/>
+                                    <Setter Property="Stroke"
+                                            Value="{StaticResource Primary}"/>
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Grid ColumnDefinitions="28,*,Auto">
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnEntryTapped"/>
+                                    <!-- Double-tap opens files with the system's default application -->
+                                    <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                          Tapped="OnEntryDoubleTapped"/>
+                                    <PointerGestureRecognizer PointerEntered="OnEntryPointerEntered"
+                                                              PointerExited="OnEntryPointerExited"/>
+                                </Grid.GestureRecognizers>
+                                <mi:MauiIcon Icon="{Binding Icon}"
+                                             IconColor="{StaticResource TextMuted}"
+                                             IconSize="{StaticResource AppIconSize}"
+                                             HorizontalOptions="Center"
+                                             VerticalOptions="Center"/>
+                                <Label Grid.Column="1"
+                                       Text="{Binding Name}"
+                                       Margin="8,0,0,0"
+                                       FontSize="13"
+                                       TextColor="{StaticResource TextPrimary}"
+                                       VerticalTextAlignment="Center"/>
+                                <Label Grid.Column="2"
+                                       Text="{Binding Details}"
+                                       FontSize="11"
+                                       TextColor="{StaticResource TextMuted}"
+                                       VerticalTextAlignment="Center"/>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
@@ -444,35 +468,61 @@
             <!-- ── Icon grid view ────────────────────────────────────── -->
             <CollectionView Grid.Row="4"
                             ItemsSource="{Binding Entries}"
-                            SelectionMode="Single"
-                            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
+                            SelectionMode="None"
                             IsVisible="{Binding IsIconGridVisible}">
                 <CollectionView.ItemsLayout>
                     <GridItemsLayout Orientation="Vertical" Span="5"/>
                 </CollectionView.ItemsLayout>
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:FileSystemEntry">
-                        <Grid HeightRequest="90" Padding="6,8">
-                            <Grid.GestureRecognizers>
-                                <!-- Double-tap opens files with the system's default application -->
-                                <TapGestureRecognizer NumberOfTapsRequired="2"
-                                                      Tapped="OnEntryDoubleTapped"/>
-                            </Grid.GestureRecognizers>
-                            <VerticalStackLayout Spacing="6"
-                                                 HorizontalOptions="Center"
-                                                 VerticalOptions="Center">
-                                <mi:MauiIcon Icon="{Binding Icon}"
-                                             IconColor="{StaticResource TextMuted}"
-                                             IconSize="28"
-                                             HorizontalOptions="Center"/>
-                                <Label Text="{Binding Name}"
-                                       FontSize="11"
-                                       TextColor="{StaticResource TextPrimary}"
-                                       HorizontalTextAlignment="Center"
-                                       LineBreakMode="TailTruncation"
-                                       MaxLines="2"/>
-                            </VerticalStackLayout>
-                        </Grid>
+                        <Border HeightRequest="90"
+                                Padding="6,8"
+                                Margin="3"
+                                BackgroundColor="Transparent"
+                                Stroke="Transparent"
+                                StrokeThickness="1"
+                                StrokeShape="RoundRectangle 10">
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding IsHovered}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource SurfaceHover}"/>
+                                </DataTrigger>
+                                <DataTrigger TargetType="Border"
+                                             Binding="{Binding IsSelected}"
+                                             Value="True">
+                                    <Setter Property="BackgroundColor"
+                                            Value="{StaticResource SurfaceActive}"/>
+                                    <Setter Property="Stroke"
+                                            Value="{StaticResource Primary}"/>
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <Grid>
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnEntryTapped"/>
+                                    <!-- Double-tap opens files with the system's default application -->
+                                    <TapGestureRecognizer NumberOfTapsRequired="2"
+                                                          Tapped="OnEntryDoubleTapped"/>
+                                    <PointerGestureRecognizer PointerEntered="OnEntryPointerEntered"
+                                                              PointerExited="OnEntryPointerExited"/>
+                                </Grid.GestureRecognizers>
+                                <VerticalStackLayout Spacing="6"
+                                                     HorizontalOptions="Center"
+                                                     VerticalOptions="Center">
+                                    <mi:MauiIcon Icon="{Binding Icon}"
+                                                 IconColor="{StaticResource TextMuted}"
+                                                 IconSize="28"
+                                                 HorizontalOptions="Center"/>
+                                    <Label Text="{Binding Name}"
+                                           FontSize="11"
+                                           TextColor="{StaticResource TextPrimary}"
+                                           HorizontalTextAlignment="Center"
+                                           LineBreakMode="TailTruncation"
+                                           MaxLines="2"/>
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
