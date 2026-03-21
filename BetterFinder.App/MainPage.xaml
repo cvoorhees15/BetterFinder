@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:BetterFinder.App"
              xmlns:mi="http://www.aathifmahir.com/dotnet/2022/maui/icons"
              xmlns:models="clr-namespace:BetterFinder.App.Models"
+             xmlns:shortcuts="clr-namespace:BetterFinder.App.Models.Shortcuts"
              xmlns:viewModels="clr-namespace:BetterFinder.App.ViewModels"
              x:Class="BetterFinder.App.MainPage"
              x:Name="RootPage"
@@ -15,6 +16,41 @@
         <!-- Inverts a bool binding — used to show the directory view when IsSearchActive is false -->
         <local:BoolNegationConverter x:Key="InvertBool"/>
     </ContentPage.Resources>
+
+    <ContentPage.MenuBarItems>
+        <MenuBarItem Text="Commands">
+            <MenuFlyoutItem x:Name="ToggleControlsMenuItem"
+                            Text="Toggle Controls Panel"
+                            Command="{Binding ToggleControlsPanelCommand}"/>
+            <MenuFlyoutItem x:Name="FocusSearchMenuItem"
+                            Text="Focus Search"
+                            Command="{Binding FocusSearchCommand}"/>
+            <MenuFlyoutItem x:Name="ToggleSearchModeMenuItem"
+                            Text="Toggle Search Mode"
+                            Command="{Binding ToggleSearchModeCommand}"/>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem x:Name="SaveSearchMenuItem"
+                            Text="Save Search"
+                            Command="{Binding SaveSearchCommand}"/>
+            <MenuFlyoutItem x:Name="ClearSearchMenuItem"
+                            Text="Clear Search"
+                            Command="{Binding ClearSearchCommand}"/>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem x:Name="ToggleHiddenFilesMenuItem"
+                            Text="Toggle Hidden Files"
+                            Command="{Binding ToggleHiddenFilesCommand}"/>
+            <MenuFlyoutItem x:Name="ToggleViewModeMenuItem"
+                            Text="Toggle View Mode"
+                            Command="{Binding ToggleViewModeCommand}"/>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem x:Name="AddFavoriteMenuItem"
+                            Text="Add Favorite"
+                            Command="{Binding AddFavoriteCommand}"/>
+            <MenuFlyoutItem x:Name="RemoveFavoriteMenuItem"
+                            Text="Remove Favorite"
+                            Command="{Binding RemoveFavoriteCommand}"/>
+        </MenuBarItem>
+    </ContentPage.MenuBarItems>
 
     <!-- Root: sidebar | main, no padding so sidebar is flush to edge -->
     <Grid ColumnDefinitions="240,*"
@@ -199,7 +235,7 @@
               Padding="16,14">
 
             <!-- ── Navigation toolbar ─────────────────────────────────── -->
-            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto,Auto,Auto"
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto"
                   ColumnSpacing="6">
 
                 <Button Grid.Column="0"
@@ -241,137 +277,271 @@
                         Style="{StaticResource AccentButton}"
                         Command="{Binding NavigateCommand}"/>
                 <Button Grid.Column="5"
-                        Style="{StaticResource IconButton}"
-                        Command="{Binding AddFavoriteCommand}"
-                        FontSize="{StaticResource ToolbarIconSize}"
-                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Star}"/>
-                <Button Grid.Column="6"
-                        Style="{StaticResource GhostButton}"
-                        Command="{Binding RemoveFavoriteCommand}"
-                        FontSize="{StaticResource ToolbarIconSize}"
-                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
-
-                <!-- Toggle list view / icon grid view -->
-                <Button Grid.Column="7"
-                        Style="{StaticResource IconButton}"
-                        Command="{Binding ToggleViewModeCommand}"
-                        FontSize="{StaticResource ToolbarIconSize}"
-                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=List}">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button"
-                                     Binding="{Binding IsListView}"
-                                     Value="True">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
-                            <Setter Property="TextColor" Value="White"/>
-                            <Setter Property="BorderColor" Value="{StaticResource Primary}"/>
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-
-                <!-- Toggle show/hide hidden files (dot-prefixed entries) -->
-                <Button Grid.Column="8"
-                        Style="{StaticResource IconButton}"
-                        Command="{Binding ToggleHiddenFilesCommand}"
-                        FontSize="{StaticResource ToolbarIconSize}"
-                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Eye}">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button"
-                                     Binding="{Binding ShowHiddenFiles}"
-                                     Value="True">
-                            <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
-                            <Setter Property="TextColor" Value="White"/>
-                            <Setter Property="BorderColor" Value="{StaticResource Primary}"/>
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
-            </Grid>
-
-            <!-- ── Search toolbar ─────────────────────────────────────── -->
-            <Grid Grid.Row="1"
-                  ColumnDefinitions="*,Auto,Auto,Auto"
-                  ColumnSpacing="6">
-
-                <Border Grid.Column="0"
-                        BackgroundColor="{StaticResource Surface}"
-                        StrokeThickness="0"
-                        Padding="10,0"
-                        VerticalOptions="Center">
-                    <Grid ColumnDefinitions="Auto,*"
-                            ColumnSpacing="8">
-                        <mi:MauiIcon Icon="{mi:FontAwesomeSolid MagnifyingGlass}"
-                                     IconColor="{StaticResource TextMuted}"
-                                     IconSize="{StaticResource AppIconSize}"
-                                     VerticalOptions="Center"/>
-                        <Entry Grid.Column="1"
-                               Text="{Binding SearchQuery, Mode=TwoWay}"
-                               Placeholder="Search current folder…"
-                               FontSize="13"
-                               BackgroundColor="Transparent"
-                               TextColor="{StaticResource TextPrimary}"
-                               PlaceholderColor="{StaticResource TextMuted}"
-                               VerticalOptions="Center"/>
-                    </Grid>
-                </Border>
-
-                <!-- Segmented mode toggle -->
-                <Border Grid.Column="1"
-                        BackgroundColor="{StaticResource Surface}"
-                        StrokeShape="RoundRectangle 8"
-                        Stroke="{StaticResource SurfaceBorder}"
-                        StrokeThickness="1"
-                        Padding="3">
-                    <HorizontalStackLayout Spacing="2">
-                        <Button Text="Name"
-                                Clicked="OnFileNameModeClicked"
-                                FontSize="12"
-                                Padding="12,4"
-                                BorderWidth="0"
-                                CornerRadius="6"
-                                BackgroundColor="Transparent"
-                                TextColor="{StaticResource TextSecondary}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button"
-                                             Binding="{Binding IsFileNameSearch}"
-                                             Value="True">
-                                    <Setter Property="BackgroundColor"
-                                            Value="{StaticResource Primary}"/>
-                                    <Setter Property="TextColor"
-                                            Value="White"/>
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
-                        <Button Text="Content"
-                                Clicked="OnFileContentModeClicked"
-                                FontSize="12"
-                                Padding="12,4"
-                                BorderWidth="0"
-                                CornerRadius="6"
-                                BackgroundColor="Transparent"
-                                TextColor="{StaticResource TextSecondary}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button"
-                                             Binding="{Binding IsFileNameSearch}"
-                                             Value="False">
-                                    <Setter Property="BackgroundColor"
-                                            Value="{StaticResource Primary}"/>
-                                    <Setter Property="TextColor"
-                                            Value="White"/>
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
-                    </HorizontalStackLayout>
-                </Border>
-
-                <Button Grid.Column="2"
-                        Text="Save"
+                        Text="Controls"
                         Style="{StaticResource SurfaceButton}"
-                        Command="{Binding SaveSearchCommand}"/>
-                <Button Grid.Column="3"
-                        Style="{StaticResource GhostButton}"
-                        Command="{Binding ClearSearchCommand}"
-                        FontSize="{StaticResource ToolbarIconSize}"
-                        mi:MauiIcon.Value="{mi:FontAwesomeSolid Icon=Xmark}"/>
+                        Command="{Binding ToggleControlsPanelCommand}"/>
             </Grid>
+
+            <!-- ── Hidden controls drawer ─────────────────────────────── -->
+            <Border Grid.Row="1"
+                    IsVisible="{Binding IsControlPanelVisible}"
+                    BackgroundColor="{StaticResource SidebarBg}"
+                    Stroke="{StaticResource SurfaceBorder}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 12"
+                    Padding="16,14">
+                <Grid ColumnDefinitions="*,Auto"
+                      ColumnSpacing="16">
+
+                    <!-- ── Left: controls ─────────────────────────────── -->
+                    <VerticalStackLayout Spacing="0">
+
+                        <!-- Header -->
+                        <Grid ColumnDefinitions="*,Auto,Auto"
+                              ColumnSpacing="6"
+                              Margin="0,0,0,16">
+                            <Label Text="Controls"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   VerticalTextAlignment="Center"/>
+                            <Button Grid.Column="1"
+                                    Text="{Binding ShortcutSettingsButtonText}"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="10,0"
+                                    Command="{Binding ToggleShortcutSettingsCommand}"/>
+                            <Button Grid.Column="2"
+                                    Text="Hide"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="10,0"
+                                    Command="{Binding ToggleControlsPanelCommand}"/>
+                        </Grid>
+
+                        <!-- SEARCH ── -->
+                        <Label Text="SEARCH"
+                               FontSize="10"
+                               TextColor="{StaticResource TextMuted}"
+                               CharacterSpacing="1.2"
+                               Margin="0,0,0,6"/>
+
+                        <Border BackgroundColor="{StaticResource Surface}"
+                                StrokeThickness="0"
+                                Padding="10,0"
+                                HeightRequest="34"
+                                Margin="0,0,0,8">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="8">
+                                <mi:MauiIcon Icon="{mi:FontAwesomeSolid MagnifyingGlass}"
+                                             IconColor="{StaticResource TextMuted}"
+                                             IconSize="{StaticResource AppIconSize}"
+                                             VerticalOptions="Center"/>
+                                <Entry x:Name="SearchEntry"
+                                       Grid.Column="1"
+                                       Text="{Binding SearchQuery, Mode=TwoWay}"
+                                       Placeholder="Search current folder…"
+                                       FontSize="13"
+                                       BackgroundColor="Transparent"
+                                       TextColor="{StaticResource TextPrimary}"
+                                       PlaceholderColor="{StaticResource TextMuted}"
+                                       VerticalOptions="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto"
+                              ColumnSpacing="8"
+                              Margin="0,0,0,16">
+                            <Border BackgroundColor="{StaticResource Surface}"
+                                    StrokeShape="RoundRectangle 8"
+                                    Stroke="{StaticResource SurfaceBorder}"
+                                    StrokeThickness="1"
+                                    Padding="3"
+                                    HeightRequest="30"
+                                    VerticalOptions="Center">
+                                <HorizontalStackLayout Spacing="2">
+                                    <Button Text="Name"
+                                            Clicked="OnFileNameModeClicked"
+                                            FontSize="12"
+                                            Padding="10,2"
+                                            HeightRequest="24"
+                                            BorderWidth="0"
+                                            CornerRadius="6"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{StaticResource TextSecondary}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button"
+                                                         Binding="{Binding IsFileNameSearch}"
+                                                         Value="True">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+                                                <Setter Property="TextColor" Value="White"/>
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                    <Button Text="Content"
+                                            Clicked="OnFileContentModeClicked"
+                                            FontSize="12"
+                                            Padding="10,2"
+                                            HeightRequest="24"
+                                            BorderWidth="0"
+                                            CornerRadius="6"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{StaticResource TextSecondary}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button"
+                                                         Binding="{Binding IsFileNameSearch}"
+                                                         Value="False">
+                                                <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+                                                <Setter Property="TextColor" Value="White"/>
+                                            </DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </HorizontalStackLayout>
+                            </Border>
+                            <Button Grid.Column="2"
+                                    Text="Save"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding SaveSearchCommand}"/>
+                            <Button Grid.Column="3"
+                                    Text="Clear"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding ClearSearchCommand}"/>
+                        </Grid>
+
+                        <!-- Divider -->
+                        <BoxView HeightRequest="1"
+                                 BackgroundColor="{StaticResource SurfaceBorder}"
+                                 Margin="0,0,0,14"/>
+
+                        <!-- VIEW ── -->
+                        <Label Text="VIEW"
+                               FontSize="10"
+                               TextColor="{StaticResource TextMuted}"
+                               CharacterSpacing="1.2"
+                               Margin="0,0,0,8"/>
+                        <HorizontalStackLayout Spacing="8"
+                                               Margin="0,0,0,16">
+                            <Button Text="{Binding ViewModeButtonText}"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding ToggleViewModeCommand}"/>
+                            <Button Text="{Binding HiddenFilesButtonText}"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding ToggleHiddenFilesCommand}"/>
+                        </HorizontalStackLayout>
+
+                        <!-- Divider -->
+                        <BoxView HeightRequest="1"
+                                 BackgroundColor="{StaticResource SurfaceBorder}"
+                                 Margin="0,0,0,14"/>
+
+                        <!-- FAVORITES ── -->
+                        <Label Text="FAVORITES"
+                               FontSize="10"
+                               TextColor="{StaticResource TextMuted}"
+                               CharacterSpacing="1.2"
+                               Margin="0,0,0,8"/>
+                        <HorizontalStackLayout Spacing="8">
+                            <Button Text="Add Favorite"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding AddFavoriteCommand}"/>
+                            <Button Text="Remove Favorite"
+                                    Style="{StaticResource SurfaceButton}"
+                                    FontSize="12"
+                                    HeightRequest="30"
+                                    Padding="12,0"
+                                    Command="{Binding RemoveFavoriteCommand}"/>
+                        </HorizontalStackLayout>
+
+                    </VerticalStackLayout>
+
+                    <!-- ── Right: keyboard shortcuts (conditional) ────── -->
+                    <Border Grid.Column="1"
+                            IsVisible="{Binding IsShortcutSettingsVisible}"
+                            WidthRequest="300"
+                            BackgroundColor="{StaticResource Surface}"
+                            Stroke="{StaticResource SurfaceBorder}"
+                            StrokeThickness="1"
+                            StrokeShape="RoundRectangle 10"
+                            Padding="12">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Keyboard Shortcuts"
+                                   FontSize="14"
+                                   FontAttributes="Bold"/>
+                            <Label Text="Use `Primary` to mean `Cmd` on macOS and `Ctrl` on Windows."
+                                   FontSize="11"
+                                   TextColor="{StaticResource TextSecondary}"/>
+                            <ScrollView HeightRequest="320">
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding ShortcutBindings}"
+                                                     Spacing="8">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="shortcuts:ShortcutBinding">
+                                            <Border BackgroundColor="{StaticResource SidebarBg}"
+                                                    Stroke="{StaticResource SurfaceBorder}"
+                                                    StrokeThickness="1"
+                                                    StrokeShape="RoundRectangle 8"
+                                                    Padding="10">
+                                                <VerticalStackLayout Spacing="8">
+                                                    <VerticalStackLayout Spacing="2">
+                                                        <Label Text="{Binding Title}"
+                                                               FontSize="12"
+                                                               FontAttributes="Bold"/>
+                                                        <Label Text="{Binding Description}"
+                                                               FontSize="11"
+                                                               TextColor="{StaticResource TextSecondary}"/>
+                                                        <Label Text="{Binding DisplayShortcutText}"
+                                                               FontSize="11"
+                                                               TextColor="{StaticResource TextMuted}"/>
+                                                    </VerticalStackLayout>
+
+                                                    <Grid ColumnDefinitions="*,Auto,Auto"
+                                                          ColumnSpacing="8">
+                                                        <Entry Text="{Binding EditorText, Mode=TwoWay}"
+                                                               Placeholder="Primary+K"
+                                                               FontSize="12"
+                                                               BackgroundColor="{StaticResource SidebarBg}"
+                                                               TextColor="{StaticResource TextPrimary}"
+                                                               PlaceholderColor="{StaticResource TextMuted}"/>
+                                                        <Button Grid.Column="1"
+                                                                Text="Apply"
+                                                                Style="{StaticResource SurfaceButton}"
+                                                                Clicked="OnApplyShortcutClicked"/>
+                                                        <Button Grid.Column="2"
+                                                                Text="Reset"
+                                                                Style="{StaticResource SurfaceButton}"
+                                                                Clicked="OnResetShortcutClicked"/>
+                                                    </Grid>
+
+                                                    <Label Text="{Binding ErrorText}"
+                                                           FontSize="11"
+                                                           TextColor="#FF8A80"
+                                                           IsVisible="{Binding HasError}"/>
+                                                </VerticalStackLayout>
+                                            </Border>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </ScrollView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                </Grid>
+            </Border>
 
             <!-- ── Breadcrumbs ────────────────────────────────────────── -->
             <CollectionView Grid.Row="2"

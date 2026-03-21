@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using BetterFinder.App.Models;
+using BetterFinder.App.Models.Shortcuts;
 using BetterFinder.App.Services;
 
 namespace BetterFinder.App.ViewModels;
@@ -20,6 +21,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly IFavoritesStore _favoritesStore;
     private readonly ISearchService _searchService;
     private readonly ISearchQueryStore _searchQueryStore;
+    private readonly IShortcutStore _shortcutStore;
     private readonly List<string> _history = [];
     private string _currentPath;
     private string _statusText = string.Empty;
@@ -32,6 +34,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isFileNameSearch = true;
     private bool _showHiddenFiles;
     private bool _isListView = true;
+    private bool _isControlPanelVisible;
+    private bool _isShortcutSettingsVisible;
     private CancellationTokenSource? _searchCts;
 
     /// <summary>
@@ -46,12 +50,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         IFileSystemService fileSystemService,
         IFavoritesStore favoritesStore,
         ISearchService searchService,
-        ISearchQueryStore searchQueryStore)
+        ISearchQueryStore searchQueryStore,
+        IShortcutStore shortcutStore)
     {
         _fileSystemService = fileSystemService;
         _favoritesStore = favoritesStore;
         _searchService = searchService;
         _searchQueryStore = searchQueryStore;
+        _shortcutStore = shortcutStore;
         _currentPath = string.Empty;
 
         NavigateCommand = new Command(NavigateToCurrentPath);
@@ -67,17 +73,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RemoveSavedSearchCommand = new Command<SavedSearch>(RemoveSavedSearch);
         RunSavedSearchCommand = new Command<SavedSearch>(RunSavedSearch);
         ClearSearchCommand = new Command(ClearSearch);
+        FocusSearchCommand = new Command(FocusSearch);
         ToggleHiddenFilesCommand = new Command(() => ShowHiddenFiles = !ShowHiddenFiles);
         ToggleViewModeCommand = new Command(() => IsListView = !IsListView);
+        ToggleSearchModeCommand = new Command(() => IsFileNameSearch = !IsFileNameSearch);
+        ToggleControlsPanelCommand = new Command(ToggleControlsPanel);
+        ToggleShortcutSettingsCommand = new Command(ToggleShortcutSettings);
+        ApplyShortcutCommand = new Command<ShortcutBinding>(ApplyShortcutBinding);
+        ResetShortcutCommand = new Command<ShortcutBinding>(ResetShortcutBinding);
 
         Entries = new ObservableCollection<FileSystemEntry>();
         Favorites = new ObservableCollection<FavoriteLocation>();
         Breadcrumbs = new ObservableCollection<BreadcrumbSegment>();
         SearchResults = new ObservableCollection<SearchResult>();
         SavedSearches = new ObservableCollection<SavedSearch>();
+        ShortcutBindings = new ObservableCollection<ShortcutBinding>();
 
         LoadFavorites();
         LoadSavedSearches();
+        LoadShortcuts();
 
         try
         {
@@ -93,6 +107,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <inheritdoc/>
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    public event EventHandler? ShortcutsChanged;
+
+    public event EventHandler? SearchFocusRequested;
+
     /// <summary>Gets the collection of file-system entries for the current directory.</summary>
     public ObservableCollection<FileSystemEntry> Entries { get; }
 
@@ -107,6 +125,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     /// <summary>Gets the collection of user-saved search queries shown in the sidebar.</summary>
     public ObservableCollection<SavedSearch> SavedSearches { get; }
+
+    /// <summary>Gets the editable shortcut bindings exposed in the controls drawer.</summary>
+    public ObservableCollection<ShortcutBinding> ShortcutBindings { get; }
 
     /// <summary>Navigates to the path entered in the address bar (<see cref="CurrentPath"/>).</summary>
     public ICommand NavigateCommand { get; }
@@ -147,11 +168,29 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <summary>Clears the current search query and returns to the directory view.</summary>
     public ICommand ClearSearchCommand { get; }
 
+    /// <summary>Opens the controls panel if needed and moves focus to the search field.</summary>
+    public ICommand FocusSearchCommand { get; }
+
     /// <summary>Toggles <see cref="ShowHiddenFiles"/> between <see langword="true"/> and <see langword="false"/>.</summary>
     public ICommand ToggleHiddenFilesCommand { get; }
 
     /// <summary>Toggles <see cref="IsListView"/> between list view and icon grid view.</summary>
     public ICommand ToggleViewModeCommand { get; }
+
+    /// <summary>Toggles the active search mode between name and content search.</summary>
+    public ICommand ToggleSearchModeCommand { get; }
+
+    /// <summary>Shows or hides the controls panel.</summary>
+    public ICommand ToggleControlsPanelCommand { get; }
+
+    /// <summary>Shows or hides the shortcut editor inside the controls panel.</summary>
+    public ICommand ToggleShortcutSettingsCommand { get; }
+
+    /// <summary>Validates and persists the edited shortcut for a single action.</summary>
+    public ICommand ApplyShortcutCommand { get; }
+
+    /// <summary>Resets the edited shortcut for a single action back to its default value.</summary>
+    public ICommand ResetShortcutCommand { get; }
 
     /// <summary>
     /// Gets or sets the absolute path shown in the address bar.
@@ -213,9 +252,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get => _isFileNameSearch;
         set
         {
-            if (SetProperty(ref _isFileNameSearch, value) && IsSearchActive)
+            if (SetProperty(ref _isFileNameSearch, value))
             {
-                OnSearchQueryChanged();
+                OnPropertyChanged(nameof(SearchModeButtonText));
+
+                if (IsSearchActive)
+                {
+                    OnSearchQueryChanged();
+                }
             }
         }
     }
@@ -232,6 +276,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (SetProperty(ref _showHiddenFiles, value))
             {
+                OnPropertyChanged(nameof(HiddenFilesButtonText));
+
                 if (IsSearchActive)
                     OnSearchQueryChanged();
                 else
@@ -254,6 +300,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
             {
                 OnPropertyChanged(nameof(IsDirectoryListVisible));
                 OnPropertyChanged(nameof(IsIconGridVisible));
+                OnPropertyChanged(nameof(ViewModeButtonText));
+            }
+        }
+    }
+
+    /// <summary>Gets or sets a value indicating whether the hidden controls drawer is visible.</summary>
+    public bool IsControlPanelVisible
+    {
+        get => _isControlPanelVisible;
+        set => SetProperty(ref _isControlPanelVisible, value);
+    }
+
+    /// <summary>Gets or sets a value indicating whether the shortcut editor section is visible.</summary>
+    public bool IsShortcutSettingsVisible
+    {
+        get => _isShortcutSettingsVisible;
+        set
+        {
+            if (SetProperty(ref _isShortcutSettingsVisible, value))
+            {
+                OnPropertyChanged(nameof(ShortcutSettingsButtonText));
             }
         }
     }
@@ -269,6 +336,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
     /// <see langword="true"/> when no search is active and <see cref="IsListView"/> is <see langword="false"/>.
     /// </summary>
     public bool IsIconGridVisible => !IsSearchActive && !IsListView;
+
+    /// <summary>Gets the label shown on the search-mode toggle button.</summary>
+    public string SearchModeButtonText => IsFileNameSearch ? "Mode: Name" : "Mode: Content";
+
+    /// <summary>Gets the label shown on the view-mode toggle button.</summary>
+    public string ViewModeButtonText => IsListView ? "View: List" : "View: Icons";
+
+    /// <summary>Gets the label shown on the hidden-files toggle button.</summary>
+    public string HiddenFilesButtonText => ShowHiddenFiles ? "Hidden: On" : "Hidden: Off";
+
+    /// <summary>Gets the label shown on the shortcut editor toggle button.</summary>
+    public string ShortcutSettingsButtonText => IsShortcutSettingsVisible ? "Hide Shortcuts" : "Edit Shortcuts";
 
     /// <summary>Gets a value indicating whether back navigation is available.</summary>
     public bool CanNavigateBack => _historyIndex > 0;
@@ -475,6 +554,38 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Favorites.Remove(favorite);
         PersistFavorites();
         StatusText = $"Removed from favorites ({Favorites.Count}): {CurrentPath}";
+    }
+
+    /// <summary>Shows or hides the controls panel. Opening it also primes the search field for focus.</summary>
+    private void ToggleControlsPanel()
+    {
+        if (IsControlPanelVisible)
+        {
+            IsControlPanelVisible = false;
+            IsShortcutSettingsVisible = false;
+            return;
+        }
+
+        IsControlPanelVisible = true;
+        SearchFocusRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Ensures the controls panel is open and requests focus for the search box.</summary>
+    private void FocusSearch()
+    {
+        IsControlPanelVisible = true;
+        SearchFocusRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Shows or hides the shortcut editor section within the controls panel.</summary>
+    private void ToggleShortcutSettings()
+    {
+        if (!IsControlPanelVisible)
+        {
+            IsControlPanelVisible = true;
+        }
+
+        IsShortcutSettingsVisible = !IsShortcutSettingsVisible;
     }
 
     /// <summary>Navigates to the path stored in the given breadcrumb segment.</summary>
@@ -903,6 +1014,91 @@ public sealed class MainViewModel : INotifyPropertyChanged
         StatusText = $"{Entries.Count} item(s) in {CurrentPath}";
     }
 
+    /// <summary>Returns the active shortcut binding for the given action identifier, if present.</summary>
+    public ShortcutBinding? GetShortcutBinding(string actionId)
+    {
+        return ShortcutBindings.FirstOrDefault(binding =>
+            binding.ActionId.Equals(actionId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void LoadShortcuts()
+    {
+        var savedShortcuts = _shortcutStore.LoadShortcuts()
+            .ToDictionary(shortcut => shortcut.ActionId, StringComparer.OrdinalIgnoreCase);
+        var usedShortcuts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var definition in GetDefaultShortcutDefinitions())
+        {
+            var shortcutText = definition.DefaultShortcut;
+            if (savedShortcuts.TryGetValue(definition.ActionId, out var savedShortcut)
+                && ShortcutGestureParser.TryNormalize(savedShortcut.ShortcutText, out var normalizedShortcut, out _)
+                && usedShortcuts.Add(normalizedShortcut))
+            {
+                shortcutText = normalizedShortcut;
+            }
+            else if (ShortcutGestureParser.TryNormalize(definition.DefaultShortcut, out var normalizedDefault, out _)
+                     && usedShortcuts.Add(normalizedDefault))
+            {
+                shortcutText = normalizedDefault;
+            }
+
+            ShortcutBindings.Add(new ShortcutBinding(
+                definition.ActionId,
+                definition.Title,
+                definition.Description,
+                definition.DefaultShortcut,
+                shortcutText));
+        }
+
+        PersistShortcuts();
+    }
+
+    private void ApplyShortcutBinding(ShortcutBinding? binding)
+    {
+        if (binding is null)
+        {
+            return;
+        }
+
+        binding.ErrorText = string.Empty;
+
+        if (!ShortcutGestureParser.TryNormalize(binding.EditorText, out var normalizedShortcut, out var error))
+        {
+            binding.ErrorText = error;
+            StatusText = error;
+            return;
+        }
+
+        var conflictingBinding = ShortcutBindings.FirstOrDefault(candidate =>
+            !ReferenceEquals(candidate, binding)
+            && candidate.ShortcutText.Equals(normalizedShortcut, StringComparison.OrdinalIgnoreCase));
+
+        if (conflictingBinding is not null)
+        {
+            var duplicateError = $"Shortcut already used by {conflictingBinding.Title}.";
+            binding.ErrorText = duplicateError;
+            StatusText = duplicateError;
+            return;
+        }
+
+        binding.ShortcutText = normalizedShortcut;
+        PersistShortcuts();
+        ShortcutsChanged?.Invoke(this, EventArgs.Empty);
+        StatusText = $"Updated shortcut: {binding.Title} ({binding.DisplayShortcutText})";
+    }
+
+    private void ResetShortcutBinding(ShortcutBinding? binding)
+    {
+        if (binding is null)
+        {
+            return;
+        }
+
+        binding.EditorText = binding.DefaultShortcut;
+        binding.ErrorText = string.Empty;
+        ApplyShortcutBinding(binding);
+    }
+
     /// <summary>Loads saved searches from the persistence store into <see cref="SavedSearches"/>.</summary>
     private void LoadSavedSearches()
     {
@@ -930,6 +1126,31 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         SavedSearches.Move(sourceIndex, targetIndex);
         _searchQueryStore.SaveSearches(SavedSearches);
+    }
+
+    private void PersistShortcuts()
+    {
+        _shortcutStore.SaveShortcuts(ShortcutBindings.Select(binding => new ShortcutPreference
+        {
+            ActionId = binding.ActionId,
+            ShortcutText = binding.ShortcutText
+        }));
+    }
+
+    private static ShortcutDefinition[] GetDefaultShortcutDefinitions()
+    {
+        return
+        [
+            new(ShortcutActions.ToggleControlsPanel, "Toggle controls panel", "Show or hide the hidden controls drawer.", "Primary+K"),
+            new(ShortcutActions.FocusSearch, "Focus search", "Open the controls drawer and focus the search field.", "Primary+F"),
+            new(ShortcutActions.ToggleSearchMode, "Toggle search mode", "Switch between file-name and file-content search.", "Primary+Shift+F"),
+            new(ShortcutActions.SaveSearch, "Save search", "Save the current search query to the sidebar.", "Primary+S"),
+            new(ShortcutActions.ClearSearch, "Clear search", "Clear the current search and return to the folder view.", "Primary+Shift+X"),
+            new(ShortcutActions.ToggleHiddenFiles, "Toggle hidden files", "Show or hide dot-prefixed entries.", "Primary+H"),
+            new(ShortcutActions.ToggleViewMode, "Toggle view mode", "Switch between list and icon-grid views.", "Primary+L"),
+            new(ShortcutActions.AddFavorite, "Add favorite", "Pin the current folder to favorites.", "Primary+D"),
+            new(ShortcutActions.RemoveFavorite, "Remove favorite", "Remove the current folder from favorites.", "Primary+Shift+D")
+        ];
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
@@ -971,4 +1192,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
+
+    private readonly record struct ShortcutDefinition(
+        string ActionId,
+        string Title,
+        string Description,
+        string DefaultShortcut);
 }

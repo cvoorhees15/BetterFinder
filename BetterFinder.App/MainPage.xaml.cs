@@ -1,3 +1,5 @@
+using BetterFinder.App.Models.Shortcuts;
+using BetterFinder.App.Services;
 using MauiIcons.Core;
 
 namespace BetterFinder.App;
@@ -17,6 +19,8 @@ public partial class MainPage : ContentPage
     /// <summary>The saved-search item currently being dragged for reordering, if any.</summary>
     private Models.SavedSearch? _draggedSavedSearch;
 
+    private readonly Dictionary<string, MenuFlyoutItem> _shortcutMenuItems = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Initializes the page, sets up the MauiIcon toolkit, and binds the
     /// <see cref="ViewModels.MainViewModel"/> to the page's binding context.
@@ -30,6 +34,9 @@ public partial class MainPage : ContentPage
             InitializeComponent();
             _ = new MauiIcon();
             BindingContext = viewModel;
+            ConfigureShortcutMenu(viewModel);
+            viewModel.ShortcutsChanged += OnShortcutsChanged;
+            viewModel.SearchFocusRequested += OnSearchFocusRequested;
         }
         catch (Exception ex)
         {
@@ -42,6 +49,94 @@ public partial class MainPage : ContentPage
                     Margin = new Thickness(16)
                 }
             };
+        }
+    }
+
+    private void ConfigureShortcutMenu(ViewModels.MainViewModel viewModel)
+    {
+        _shortcutMenuItems[ShortcutActions.ToggleControlsPanel] = ToggleControlsMenuItem;
+        _shortcutMenuItems[ShortcutActions.FocusSearch] = FocusSearchMenuItem;
+        _shortcutMenuItems[ShortcutActions.ToggleSearchMode] = ToggleSearchModeMenuItem;
+        _shortcutMenuItems[ShortcutActions.SaveSearch] = SaveSearchMenuItem;
+        _shortcutMenuItems[ShortcutActions.ClearSearch] = ClearSearchMenuItem;
+        _shortcutMenuItems[ShortcutActions.ToggleHiddenFiles] = ToggleHiddenFilesMenuItem;
+        _shortcutMenuItems[ShortcutActions.ToggleViewMode] = ToggleViewModeMenuItem;
+        _shortcutMenuItems[ShortcutActions.AddFavorite] = AddFavoriteMenuItem;
+        _shortcutMenuItems[ShortcutActions.RemoveFavorite] = RemoveFavoriteMenuItem;
+
+        RefreshShortcutMenu(viewModel);
+    }
+
+    private void OnShortcutsChanged(object? sender, EventArgs e)
+    {
+        if (BindingContext is ViewModels.MainViewModel vm)
+        {
+            RefreshShortcutMenu(vm);
+        }
+    }
+
+    private void RefreshShortcutMenu(ViewModels.MainViewModel viewModel)
+    {
+        foreach (var (actionId, menuItem) in _shortcutMenuItems)
+        {
+            menuItem.KeyboardAccelerators.Clear();
+
+            var binding = viewModel.GetShortcutBinding(actionId);
+            if (binding is null)
+            {
+                continue;
+            }
+
+            if (ShortcutGestureParser.TryCreateKeyboardAccelerator(binding.ShortcutText, out var accelerator))
+            {
+                menuItem.KeyboardAccelerators.Add(accelerator);
+            }
+        }
+    }
+
+    private async void OnSearchFocusRequested(object? sender, EventArgs e)
+    {
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (BindingContext is not ViewModels.MainViewModel { IsControlPanelVisible: true })
+            {
+                return;
+            }
+
+            await Task.Delay(50);
+            SearchEntry.Focus();
+
+            if (SearchEntry.Text is not null)
+            {
+                SearchEntry.CursorPosition = SearchEntry.Text.Length;
+                SearchEntry.SelectionLength = 0;
+            }
+        });
+    }
+
+    private void OnApplyShortcutClicked(object? sender, EventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: ShortcutBinding binding })
+        {
+            return;
+        }
+
+        if (BindingContext is ViewModels.MainViewModel vm)
+        {
+            vm.ApplyShortcutCommand.Execute(binding);
+        }
+    }
+
+    private void OnResetShortcutClicked(object? sender, EventArgs e)
+    {
+        if (sender is not BindableObject { BindingContext: ShortcutBinding binding })
+        {
+            return;
+        }
+
+        if (BindingContext is ViewModels.MainViewModel vm)
+        {
+            vm.ResetShortcutCommand.Execute(binding);
         }
     }
 

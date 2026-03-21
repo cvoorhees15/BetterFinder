@@ -28,6 +28,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<Services.IFavoritesStore, Services.JsonFavoritesStore>();
         builder.Services.AddSingleton<Services.ISearchService, Services.LocalSearchService>();
         builder.Services.AddSingleton<Services.ISearchQueryStore, Services.JsonSearchQueryStore>();
+        builder.Services.AddSingleton<Services.IShortcutStore, Services.JsonShortcutStore>();
         builder.Services.AddSingleton<ViewModels.MainViewModel>();
         builder.Services.AddSingleton<MainPage>();
 
